@@ -1,0 +1,682 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: lirio-appstore\n"
+"Report-Msgid-Bugs-To: https://github.com/cutefishos\n"
+"POT-Creation-Date: 2026-12-20 21:01+0000\n"
+"PO-Revision-Date: 2026-12-20 21:05+0000\n"
+"Last-Translator: Lírio Linux Translation Team\n"
+"Language-Team: Russian\n"
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: src/appimage.cpp src/storewindow.cpp
+msgid "Application"
+msgstr "Приложение"
+
+#: src/appimage.cpp
+msgid "Could not open the AppImage file."
+msgstr "Не удалось открыть файл AppImage."
+
+#: src/appimage.cpp
+#, python-brace-format
+msgid "No write permission in {dir}"
+msgstr "Нет прав на запись в {dir}"
+
+#: src/appimage.cpp
+msgid "Failed to read the FUSE3 runtime."
+msgstr "Не удалось прочитать среду выполнения FUSE3."
+
+#: src/appimage.cpp
+msgid "Write error while saving the AppImage."
+msgstr "Ошибка записи при сохранении AppImage."
+
+#: src/appimage.cpp
+#, python-brace-format
+msgid "Failed to finalize file: {error}"
+msgstr "Не удалось завершить запись файла: {error}"
+
+#: src/appimage.cpp
+msgid "New version"
+msgstr "Новая версия"
+
+#: src/appimage.cpp
+msgid "File not found."
+msgstr "Файл не найден."
+
+#: src/appimage.cpp
+msgid "File is too small to be an AppImage."
+msgstr "Файл слишком мал для AppImage."
+
+#: src/appimage.cpp
+msgid "Could not read file."
+msgstr "Не удалось прочитать файл."
+
+#: src/appimage.cpp
+msgid "This file is not a valid ELF AppImage."
+msgstr "Этот файл не является корректным ELF AppImage."
+
+#: src/appimage.cpp
+msgid "Only 64-bit (x86_64) AppImages are supported."
+msgstr "Поддерживаются только 64-разрядные (x86_64) файлы AppImage."
+
+#: src/appimage.cpp
+msgid "Invalid AppImage ELF header."
+msgstr "Недопустимый заголовок ELF файла AppImage."
+
+#: src/appimage.cpp
+msgid "This binary does not appear to be a valid AppImage."
+msgstr "Этот исполняемый файл не похож на корректный AppImage."
+
+#: src/appimage.cpp
+msgid "AppImage · Converted to FUSE3"
+msgstr "AppImage · Преобразовано в FUSE3"
+
+#: src/appimage.cpp
+#, python-brace-format
+msgid "Installed at {path}"
+msgstr "Установлено в {path}"
+
+#: src/appimage.cpp
+msgid "Legacy FUSE2 runtime automatically converted to Lírio's native FUSE3."
+msgstr "Устаревшая среда выполнения FUSE2 автоматически преобразована в нативную FUSE3 системы Lírio."
+
+#: src/appimage.cpp
+msgid "Inspecting AppImage…"
+msgstr "Проверка AppImage…"
+
+#: src/appimage.cpp
+msgid "Canceled"
+msgstr "Отменено"
+
+#: src/appimage.cpp
+msgid "Converting runtime to FUSE3…"
+msgstr "Преобразование среды выполнения в FUSE3…"
+
+#: src/appimage.cpp
+msgid "Copying application to /Apps/appimage…"
+msgstr "Копирование приложения в /Apps/appimage…"
+
+#: src/appimage.cpp
+msgid "Extracting icon and menu entry…"
+msgstr "Извлечение значка и пункта меню…"
+
+#: src/appimage.cpp
+msgid "Finalizing installation…"
+msgstr "Завершение установки…"
+
+#: src/appimage.cpp src/sidebar.cpp src/storewindow.cpp
+msgid "Installed"
+msgstr "Установлено"
+
+#: src/appimage.cpp
+msgid "automatic"
+msgstr "автоматически"
+
+#: src/appimage.cpp
+msgid "Static URL"
+msgstr "Статический URL"
+
+#: src/appimage.cpp src/detail.cpp
+msgid "Not configured"
+msgstr "Не настроено"
+
+#: src/appimage.cpp
+msgid "AppImage not found."
+msgstr "AppImage не найден."
+
+#: src/appimage.cpp
+msgid "Downloading update…"
+msgstr "Загрузка обновления…"
+
+#: src/appimage.cpp
+#, python-brace-format
+msgid "Downloading update ({done} / {total} MB)…"
+msgstr "Загрузка обновления ({done} / {total} МБ)…"
+
+#: src/appimage.cpp
+msgid "Failed to download update."
+msgstr "Не удалось загрузить обновление."
+
+#: src/appimage.cpp
+msgid "Applying update…"
+msgstr "Применение обновления…"
+
+#: src/detail.cpp
+msgid "Proprietary"
+msgstr "Проприетарная"
+
+#: src/detail.cpp
+msgid "Back"
+msgstr "Назад"
+
+#: src/detail.cpp
+msgid "Unknown"
+msgstr "Неизвестно"
+
+#: src/detail.cpp src/installer.cpp src/widgets.cpp
+msgid "Cancel"
+msgstr "Отмена"
+
+#: src/detail.cpp src/widgets.cpp
+msgid "Uninstall"
+msgstr "Удалить"
+
+#: src/detail.cpp
+msgid "About"
+msgstr "О приложении"
+
+#: src/detail.cpp
+msgid "No description available."
+msgstr "Описание отсутствует."
+
+#: src/detail.cpp
+msgid "Information"
+msgstr "Информация"
+
+#: src/detail.cpp
+msgid "Developer"
+msgstr "Разработчик"
+
+#: src/detail.cpp
+msgid "Category"
+msgstr "Категория"
+
+#: src/detail.cpp
+msgid "License"
+msgstr "Лицензия"
+
+#: src/detail.cpp
+msgid "Identifier"
+msgstr "Идентификатор"
+
+#: src/detail.cpp
+msgid "AppImage Updates"
+msgstr "Обновления AppImage"
+
+#: src/detail.cpp
+#, python-brace-format
+msgid "Current source: {source}"
+msgstr "Текущий источник: {source}"
+
+#: src/detail.cpp
+msgid "GitHub/GitLab/Codeberg URL or direct link (use * for version)"
+msgstr "URL GitHub/GitLab/Codeberg или прямая ссылка (используйте * для версии)"
+
+#: src/detail.cpp
+msgid "Save"
+msgstr "Сохранить"
+
+#: src/detail.cpp src/widgets.cpp
+msgid "Get"
+msgstr "Установить"
+
+#: src/detail.cpp src/widgets.cpp
+msgid "Update"
+msgstr "Обновить"
+
+#: src/detail.cpp src/widgets.cpp
+msgid "Updating…"
+msgstr "Обновление…"
+
+#: src/detail.cpp src/installer.cpp src/storewindow.cpp src/widgets.cpp
+msgid "Open"
+msgstr "Открыть"
+
+#: src/detail.cpp src/widgets.cpp
+msgid "Installing…"
+msgstr "Установка…"
+
+#: src/detail.cpp src/widgets.cpp
+msgid "Removing…"
+msgstr "Удаление…"
+
+#: src/detail.cpp src/widgets.cpp
+msgid "Restart"
+msgstr "Перезагрузить"
+
+#: src/detail.cpp src/installer.cpp src/widgets.cpp
+msgid "Try again"
+msgstr "Повторить"
+
+#: src/detail.cpp
+msgid "Preparing…"
+msgstr "Подготовка…"
+
+#: src/flatpak.cpp src/storewindow.cpp
+msgid "Preparing installation…"
+msgstr "Подготовка к установке…"
+
+#: src/flatpak.cpp
+msgid "Adding Flatpak repository…"
+msgstr "Добавление репозитория Flatpak…"
+
+#: src/flatpak.cpp
+msgid "Repository added"
+msgstr "Репозиторий добавлен"
+
+#: src/flatpak.cpp
+msgid "Preparing Flatpak installation…"
+msgstr "Подготовка к установке Flatpak…"
+
+#: src/flatpak.cpp src/storewindow.cpp
+msgid "Checking update…"
+msgstr "Проверка обновлений…"
+
+#: src/flatpak.cpp src/storewindow.cpp
+msgid "Removing application…"
+msgstr "Удаление приложения…"
+
+#: src/installer.cpp
+msgid "Install Application"
+msgstr "Установка приложения"
+
+#: src/installer.cpp
+msgid "Drag the app to Apps to install"
+msgstr "Перетащите приложение в Apps для установки"
+
+#: src/installer.cpp
+msgid "Install"
+msgstr "Установить"
+
+#: src/installer.cpp
+msgid "Invalid AppImage file"
+msgstr "Недопустимый файл AppImage"
+
+#: src/installer.cpp
+msgid "Automatic FUSE3 conversion"
+msgstr "Автоматическое преобразование в FUSE3"
+
+#: src/installer.cpp
+msgid "Native FUSE3"
+msgstr "Нативный FUSE3"
+
+#: src/installer.cpp
+msgid "Flatpak package"
+msgstr "Пакет Flatpak"
+
+#: src/installer.cpp
+msgid "Flatpak reference (installs via remote)"
+msgstr "Ссылка Flatpak (установка из удалённого источника)"
+
+#: src/installer.cpp
+msgid "Flatpak repository"
+msgstr "Репозиторий Flatpak"
+
+#: src/installer.cpp
+msgid "Unsupported format"
+msgstr "Неподдерживаемый формат"
+
+#: src/installer.cpp
+msgid "Use .AppImage, .flatpak, .flatpakref, or .flatpakrepo files."
+msgstr "Используйте файлы .AppImage, .flatpak, .flatpakref или .flatpakrepo."
+
+#: src/installer.cpp
+#, python-brace-format
+msgid "Install {name}"
+msgstr "Установить {name}"
+
+#: src/installer.cpp
+msgid "Starting installation…"
+msgstr "Запуск установки…"
+
+#: src/installer.cpp
+#, python-brace-format
+msgid "{name} installed"
+msgstr "{name} установлено"
+
+#: src/installer.cpp
+msgid "Installed in /Apps/appimage (FUSE3)"
+msgstr "Установлено в /Apps/appimage (FUSE3)"
+
+#: src/installer.cpp
+msgid "Installed in /Apps/appimage"
+msgstr "Установлено в /Apps/appimage"
+
+#: src/installer.cpp
+msgid "Failed to install AppImage."
+msgstr "Не удалось установить AppImage."
+
+#: src/installer.cpp
+msgid "Flatpak application installed successfully"
+msgstr "Приложение Flatpak успешно установлено"
+
+#: src/installer.cpp
+msgid "Installation canceled"
+msgstr "Установка отменена"
+
+#: src/installer.cpp
+#, python-brace-format
+msgid "Installation failed (exit code {code})"
+msgstr "Ошибка установки (код завершения {code})"
+
+#: src/installer.cpp
+msgid "Drag the icon to Apps or click Install"
+msgstr "Перетащите значок в Apps или нажмите «Установить»"
+
+#: src/installer.cpp
+msgid "Close"
+msgstr "Закрыть"
+
+#: src/installer.cpp
+msgid "Done"
+msgstr "Готово"
+
+#: src/sidebar.cpp
+msgid "CATEGORIES"
+msgstr "КАТЕГОРИИ"
+
+#: src/sidebar.cpp
+msgid "Search"
+msgstr "Поиск"
+
+#: src/sidebar.cpp src/storewindow.cpp
+msgid "Discover"
+msgstr "Обзор"
+
+#: src/sidebar.cpp src/storewindow.cpp
+msgid "Operations"
+msgstr "Операции"
+
+#: src/sidebar.cpp src/storewindow.cpp
+msgid "Updates"
+msgstr "Обновления"
+
+#: src/sidebar.cpp
+msgid "Office"
+msgstr "Офис"
+
+#: src/sidebar.cpp
+msgid "Internet"
+msgstr "Интернет"
+
+#: src/sidebar.cpp
+msgid "Multimedia"
+msgstr "Мультимедиа"
+
+#: src/sidebar.cpp
+msgid "Games"
+msgstr "Игры"
+
+#: src/sidebar.cpp
+msgid "Graphics"
+msgstr "Графика"
+
+#: src/sidebar.cpp
+msgid "Development"
+msgstr "Разработка"
+
+#: src/sidebar.cpp
+msgid "Education"
+msgstr "Образование"
+
+#: src/sidebar.cpp
+msgid "Science"
+msgstr "Наука"
+
+#: src/sidebar.cpp src/storewindow.cpp
+msgid "System"
+msgstr "Система"
+
+#: src/sidebar.cpp
+msgid "Utilities"
+msgstr "Утилиты"
+
+#: src/storewindow.cpp
+msgid "Applications"
+msgstr "Приложения"
+
+#: src/storewindow.cpp data/lirio-appstore.desktop
+msgid "App Store"
+msgstr "Магазин приложений"
+
+#: src/storewindow.cpp
+msgid "Operation failed — click Try again"
+msgstr "Сбой операции — нажмите «Повторить»"
+
+#: src/storewindow.cpp
+msgid "Operating system • Slot A/B/C"
+msgstr "Операционная система • Слот A/B/C"
+
+#: src/storewindow.cpp
+msgid "Runtime"
+msgstr "Среда выполнения"
+
+#: src/storewindow.cpp
+msgid "User"
+msgstr "Пользователь"
+
+#: src/storewindow.cpp
+msgid "Install package (.AppImage / .flatpak)"
+msgstr "Установить пакет (.AppImage / .flatpak)"
+
+#: src/storewindow.cpp
+msgid "Applications (*.AppImage, *.flatpak, *.flatpakref, *.flatpakrepo)"
+msgstr "Приложения (*.AppImage, *.flatpak, *.flatpakref, *.flatpakrepo)"
+
+#: src/storewindow.cpp
+msgid "Unsupported format. Use .AppImage, .flatpak, or .flatpakref."
+msgstr "Неподдерживаемый формат. Используйте .AppImage, .flatpak или .flatpakref."
+
+#: src/storewindow.cpp
+msgid "Featured"
+msgstr "Рекомендуемые"
+
+#: src/storewindow.cpp
+msgid "Trending"
+msgstr "Популярные"
+
+#: src/storewindow.cpp
+msgid "Operation canceled"
+msgstr "Операция отменена"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "{name} was removed"
+msgstr "{name} удалено"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Could not remove {name}"
+msgstr "Не удалось удалить {name}"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Removing {name}…"
+msgstr "Удаление {name}…"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Update ready ({version}) — restart to apply"
+msgstr "Обновление готово ({version}) — перезагрузите для применения"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "System update ({current} → {available})"
+msgstr "Обновление системы ({current} → {available})"
+
+#: src/storewindow.cpp
+msgid "New atomic Lírio Linux image written to an inactive A/B/C slot. Your current system stays intact and the update takes effect after restarting."
+msgstr "Новый атомарный образ Lírio Linux записан в неактивный слот A/B/C. Ваша текущая система останется без изменений, а обновление вступит в силу после перезагрузки."
+
+#: src/storewindow.cpp
+msgid "Flatpak Runtime"
+msgstr "Среда выполнения Flatpak"
+
+#: src/storewindow.cpp
+msgid "Flatpak environment component used by installed applications. Updating it brings security fixes and compatibility improvements."
+msgstr "Компонент среды Flatpak, используемый установленными приложениями. Его обновление включает исправления безопасности и улучшения совместимости."
+
+#: src/storewindow.cpp
+msgid "Flatpak Application"
+msgstr "Приложение Flatpak"
+
+#: src/storewindow.cpp
+msgid "Update published on Flathub."
+msgstr "Обновление опубликовано на Flathub."
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Installing {name}…"
+msgstr "Установка {name}…"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "{name} was installed"
+msgstr "{name} установлено"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Could not install {name}"
+msgstr "Не удалось установить {name}"
+
+#: src/storewindow.cpp
+msgid ""
+"Flatpak catalogue not found.\n"
+"Run `flatpak update --appstream flathub`."
+msgstr ""
+"Каталог Flatpak не найден.\n"
+"Выполните `flatpak update --appstream flathub`."
+
+#: src/storewindow.cpp
+msgid "No applications installed yet."
+msgstr "Приложения ещё не установлены."
+
+#: src/storewindow.cpp
+msgid "Install file…"
+msgstr "Установить файл…"
+
+#: src/storewindow.cpp
+msgid "No operations in progress."
+msgstr "Нет выполняющихся операций."
+
+#: src/storewindow.cpp
+msgid "Everything is up to date."
+msgstr "Все компоненты обновлены."
+
+#: src/storewindow.cpp
+msgid "Checking for updates…"
+msgstr "Проверка обновлений…"
+
+#: src/storewindow.cpp
+msgid "Checking…"
+msgstr "Проверка…"
+
+#: src/storewindow.cpp
+msgid "Refresh"
+msgstr "Обновить"
+
+#: src/storewindow.cpp
+msgid "Update all"
+msgstr "Обновить всё"
+
+#: src/storewindow.cpp src/sysupdate.cpp
+msgid "Authenticating system update…"
+msgstr "Аутентификация обновления системы…"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Updating {name}…"
+msgstr "Обновление {name}…"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "{name} ready! Restart your computer to apply."
+msgstr "{name} готово! Перезагрузите компьютер для применения."
+
+#: src/storewindow.cpp
+msgid "Could not update the system"
+msgstr "Не удалось обновить систему"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "{name} was updated"
+msgstr "{name} обновлено"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Could not update {name}"
+msgstr "Не удалось обновить {name}"
+
+#: src/storewindow.cpp
+msgid "No applications in this category."
+msgstr "В этой категории нет приложений."
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Results in {category} for “{query}”"
+msgstr "Результаты в категории {category} по запросу «{query}»"
+
+#: src/storewindow.cpp
+msgid "Nothing found in this category."
+msgstr "В этой категории ничего не найдено."
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Results for “{query}”"
+msgstr "Результаты по запросу «{query}»"
+
+#: src/storewindow.cpp
+msgid "Nothing found."
+msgstr "Ничего не найдено."
+
+#: src/storewindow.cpp
+msgid "No connection to Flathub. Try again in a moment."
+msgstr "Нет подключения к Flathub. Попробуйте снова через мгновение."
+
+#: src/storewindow.cpp
+msgid "Update source removed"
+msgstr "Источник обновлений удалён"
+
+#: src/storewindow.cpp
+msgid "Update source saved"
+msgstr "Источник обновлений сохранён"
+
+#: src/storewindow.cpp
+msgid "Could not save update source"
+msgstr "Не удалось сохранить источник обновлений"
+
+#: data/lirio-appstore.desktop
+msgid "Application Store"
+msgstr "Магазин приложений"
+
+#: data/lirio-appstore.desktop
+msgid "Install and manage Flatpak and AppImage applications"
+msgstr "Установка и управление приложениями Flatpak и AppImage"
+
+msgid "Resolving shared libraries ({count} missing)…"
+msgstr "Поиск общих библиотек (не хватает {count})…"
+
+msgid "Looking up libraries in Debian repository…"
+msgstr "Поиск библиотек в репозитории Debian…"
+
+msgid "Downloading runtime library {pkg}…"
+msgstr "Загрузка библиотеки {pkg}…"
+
+msgid "Copying application…"
+msgstr "Копирование приложения…"
+
+msgid "Just me"
+msgstr "Только для меня"
+
+msgid "All users"
+msgstr "Все пользователи"
+
+msgid "Authenticating system-wide installation…"
+msgstr "Аутентификация установки для всех пользователей…"
+
+msgid "Administrator authentication canceled or failed."
+msgstr "Аутентификация администратора отменена или не удалась."
+
+msgid "Installed for all users"
+msgstr "Установлено для всех пользователей"
+
+msgid "Installed for all users (FUSE3)"
+msgstr "Установлено для всех пользователей (FUSE3)"
+
+msgid "Installed for your user"
+msgstr "Установлено для вашего пользователя"
+
+msgid "Installed for your user (FUSE3)"
+msgstr "Установлено для вашего пользователя (FUSE3)"

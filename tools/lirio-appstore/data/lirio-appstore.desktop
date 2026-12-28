@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=App Store
+GenericName=Application Store
+Comment=Install and manage Flatpak and AppImage applications
+Exec=lirio-appstore %f
+Icon=lirio-appstore
+Terminal=false
+Categories=System;PackageManager;
+MimeType=application/vnd.appimage;application/x-iso9660-appimage;application/vnd.flatpak;application/vnd.flatpak.ref;application/vnd.flatpak.repo;
+StartupNotify=true

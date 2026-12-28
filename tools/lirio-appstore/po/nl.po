@@ -1,0 +1,682 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: lirio-appstore\n"
+"Report-Msgid-Bugs-To: https://github.com/cutefishos\n"
+"POT-Creation-Date: 2026-12-20 21:01+0000\n"
+"PO-Revision-Date: 2026-12-20 21:05+0000\n"
+"Last-Translator: Lírio Linux Translation Team\n"
+"Language-Team: Dutch\n"
+"Language: nl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: src/appimage.cpp src/storewindow.cpp
+msgid "Application"
+msgstr "Toepassing"
+
+#: src/appimage.cpp
+msgid "Could not open the AppImage file."
+msgstr "Kan het AppImage-bestand niet openen."
+
+#: src/appimage.cpp
+#, python-brace-format
+msgid "No write permission in {dir}"
+msgstr "Geen schrijfrechten in {dir}"
+
+#: src/appimage.cpp
+msgid "Failed to read the FUSE3 runtime."
+msgstr "Kan de FUSE3-runtime niet lezen."
+
+#: src/appimage.cpp
+msgid "Write error while saving the AppImage."
+msgstr "Schrijffout bij het opslaan van de AppImage."
+
+#: src/appimage.cpp
+#, python-brace-format
+msgid "Failed to finalize file: {error}"
+msgstr "Kan bestand niet voltooien: {error}"
+
+#: src/appimage.cpp
+msgid "New version"
+msgstr "Nieuwe versie"
+
+#: src/appimage.cpp
+msgid "File not found."
+msgstr "Bestand niet gevonden."
+
+#: src/appimage.cpp
+msgid "File is too small to be an AppImage."
+msgstr "Bestand is te klein om een AppImage te zijn."
+
+#: src/appimage.cpp
+msgid "Could not read file."
+msgstr "Kan bestand niet lezen."
+
+#: src/appimage.cpp
+msgid "This file is not a valid ELF AppImage."
+msgstr "Dit bestand is geen geldige ELF-AppImage."
+
+#: src/appimage.cpp
+msgid "Only 64-bit (x86_64) AppImages are supported."
+msgstr "Alleen 64-bits (x86_64) AppImages worden ondersteund."
+
+#: src/appimage.cpp
+msgid "Invalid AppImage ELF header."
+msgstr "Ongeldige ELF-header voor AppImage."
+
+#: src/appimage.cpp
+msgid "This binary does not appear to be a valid AppImage."
+msgstr "Dit binaire bestand lijkt geen geldige AppImage te zijn."
+
+#: src/appimage.cpp
+msgid "AppImage · Converted to FUSE3"
+msgstr "AppImage · Geconverteerd naar FUSE3"
+
+#: src/appimage.cpp
+#, python-brace-format
+msgid "Installed at {path}"
+msgstr "Geïnstalleerd in {path}"
+
+#: src/appimage.cpp
+msgid "Legacy FUSE2 runtime automatically converted to Lírio's native FUSE3."
+msgstr "Verouderde FUSE2-runtime automatisch geconverteerd naar Lírio's native FUSE3."
+
+#: src/appimage.cpp
+msgid "Inspecting AppImage…"
+msgstr "AppImage inspecteren…"
+
+#: src/appimage.cpp
+msgid "Canceled"
+msgstr "Geannuleerd"
+
+#: src/appimage.cpp
+msgid "Converting runtime to FUSE3…"
+msgstr "Runtime converteren naar FUSE3…"
+
+#: src/appimage.cpp
+msgid "Copying application to /Apps/appimage…"
+msgstr "Toepassing kopiëren naar /Apps/appimage…"
+
+#: src/appimage.cpp
+msgid "Extracting icon and menu entry…"
+msgstr "Pictogram en menu-item uitpakken…"
+
+#: src/appimage.cpp
+msgid "Finalizing installation…"
+msgstr "Installatie voltooien…"
+
+#: src/appimage.cpp src/sidebar.cpp src/storewindow.cpp
+msgid "Installed"
+msgstr "Geïnstalleerd"
+
+#: src/appimage.cpp
+msgid "automatic"
+msgstr "automatisch"
+
+#: src/appimage.cpp
+msgid "Static URL"
+msgstr "Statische URL"
+
+#: src/appimage.cpp src/detail.cpp
+msgid "Not configured"
+msgstr "Niet geconfigureerd"
+
+#: src/appimage.cpp
+msgid "AppImage not found."
+msgstr "AppImage niet gevonden."
+
+#: src/appimage.cpp
+msgid "Downloading update…"
+msgstr "Update downloaden…"
+
+#: src/appimage.cpp
+#, python-brace-format
+msgid "Downloading update ({done} / {total} MB)…"
+msgstr "Update downloaden ({done} / {total} MB)…"
+
+#: src/appimage.cpp
+msgid "Failed to download update."
+msgstr "Downloaden van update mislukt."
+
+#: src/appimage.cpp
+msgid "Applying update…"
+msgstr "Update toepassen…"
+
+#: src/detail.cpp
+msgid "Proprietary"
+msgstr "Eigendom"
+
+#: src/detail.cpp
+msgid "Back"
+msgstr "Terug"
+
+#: src/detail.cpp
+msgid "Unknown"
+msgstr "Onbekend"
+
+#: src/detail.cpp src/installer.cpp src/widgets.cpp
+msgid "Cancel"
+msgstr "Annuleren"
+
+#: src/detail.cpp src/widgets.cpp
+msgid "Uninstall"
+msgstr "Verwijderen"
+
+#: src/detail.cpp
+msgid "About"
+msgstr "Over"
+
+#: src/detail.cpp
+msgid "No description available."
+msgstr "Geen beschrijving beschikbaar."
+
+#: src/detail.cpp
+msgid "Information"
+msgstr "Informatie"
+
+#: src/detail.cpp
+msgid "Developer"
+msgstr "Ontwikkelaar"
+
+#: src/detail.cpp
+msgid "Category"
+msgstr "Categorie"
+
+#: src/detail.cpp
+msgid "License"
+msgstr "Licentie"
+
+#: src/detail.cpp
+msgid "Identifier"
+msgstr "Identificatie"
+
+#: src/detail.cpp
+msgid "AppImage Updates"
+msgstr "AppImage-updates"
+
+#: src/detail.cpp
+#, python-brace-format
+msgid "Current source: {source}"
+msgstr "Huidige bron: {source}"
+
+#: src/detail.cpp
+msgid "GitHub/GitLab/Codeberg URL or direct link (use * for version)"
+msgstr "GitHub/GitLab/Codeberg-URL of directe link (gebruik * voor versie)"
+
+#: src/detail.cpp
+msgid "Save"
+msgstr "Opslaan"
+
+#: src/detail.cpp src/widgets.cpp
+msgid "Get"
+msgstr "Ophalen"
+
+#: src/detail.cpp src/widgets.cpp
+msgid "Update"
+msgstr "Bijwerken"
+
+#: src/detail.cpp src/widgets.cpp
+msgid "Updating…"
+msgstr "Bijwerken…"
+
+#: src/detail.cpp src/installer.cpp src/storewindow.cpp src/widgets.cpp
+msgid "Open"
+msgstr "Openen"
+
+#: src/detail.cpp src/widgets.cpp
+msgid "Installing…"
+msgstr "Installeren…"
+
+#: src/detail.cpp src/widgets.cpp
+msgid "Removing…"
+msgstr "Verwijderen…"
+
+#: src/detail.cpp src/widgets.cpp
+msgid "Restart"
+msgstr "Herstarten"
+
+#: src/detail.cpp src/installer.cpp src/widgets.cpp
+msgid "Try again"
+msgstr "Opnieuw proberen"
+
+#: src/detail.cpp
+msgid "Preparing…"
+msgstr "Voorbereiden…"
+
+#: src/flatpak.cpp src/storewindow.cpp
+msgid "Preparing installation…"
+msgstr "Installatie voorbereiden…"
+
+#: src/flatpak.cpp
+msgid "Adding Flatpak repository…"
+msgstr "Flatpak-repository toevoegen…"
+
+#: src/flatpak.cpp
+msgid "Repository added"
+msgstr "Repository toegevoegd"
+
+#: src/flatpak.cpp
+msgid "Preparing Flatpak installation…"
+msgstr "Flatpak-installatie voorbereiden…"
+
+#: src/flatpak.cpp src/storewindow.cpp
+msgid "Checking update…"
+msgstr "Update controleren…"
+
+#: src/flatpak.cpp src/storewindow.cpp
+msgid "Removing application…"
+msgstr "Toepassing verwijderen…"
+
+#: src/installer.cpp
+msgid "Install Application"
+msgstr "Toepassing installeren"
+
+#: src/installer.cpp
+msgid "Drag the app to Apps to install"
+msgstr "Sleep de app naar Apps om te installeren"
+
+#: src/installer.cpp
+msgid "Install"
+msgstr "Installeren"
+
+#: src/installer.cpp
+msgid "Invalid AppImage file"
+msgstr "Ongeldig AppImage-bestand"
+
+#: src/installer.cpp
+msgid "Automatic FUSE3 conversion"
+msgstr "Automatische FUSE3-conversie"
+
+#: src/installer.cpp
+msgid "Native FUSE3"
+msgstr "Native FUSE3"
+
+#: src/installer.cpp
+msgid "Flatpak package"
+msgstr "Flatpak-pakket"
+
+#: src/installer.cpp
+msgid "Flatpak reference (installs via remote)"
+msgstr "Flatpak-referentie (installeert via externe bron)"
+
+#: src/installer.cpp
+msgid "Flatpak repository"
+msgstr "Flatpak-repository"
+
+#: src/installer.cpp
+msgid "Unsupported format"
+msgstr "Niet-ondersteund formaat"
+
+#: src/installer.cpp
+msgid "Use .AppImage, .flatpak, .flatpakref, or .flatpakrepo files."
+msgstr "Gebruik .AppImage-, .flatpak-, .flatpakref- of .flatpakrepo-bestanden."
+
+#: src/installer.cpp
+#, python-brace-format
+msgid "Install {name}"
+msgstr "{name} installeren"
+
+#: src/installer.cpp
+msgid "Starting installation…"
+msgstr "Installatie starten…"
+
+#: src/installer.cpp
+#, python-brace-format
+msgid "{name} installed"
+msgstr "{name} geïnstalleerd"
+
+#: src/installer.cpp
+msgid "Installed in /Apps/appimage (FUSE3)"
+msgstr "Geïnstalleerd in /Apps/appimage (FUSE3)"
+
+#: src/installer.cpp
+msgid "Installed in /Apps/appimage"
+msgstr "Geïnstalleerd in /Apps/appimage"
+
+#: src/installer.cpp
+msgid "Failed to install AppImage."
+msgstr "Installeren van AppImage mislukt."
+
+#: src/installer.cpp
+msgid "Flatpak application installed successfully"
+msgstr "Flatpak-toepassing succesvol geïnstalleerd"
+
+#: src/installer.cpp
+msgid "Installation canceled"
+msgstr "Installatie geannuleerd"
+
+#: src/installer.cpp
+#, python-brace-format
+msgid "Installation failed (exit code {code})"
+msgstr "Installatie mislukt (afsluitcode {code})"
+
+#: src/installer.cpp
+msgid "Drag the icon to Apps or click Install"
+msgstr "Sleep het pictogram naar Apps of klik op Installeren"
+
+#: src/installer.cpp
+msgid "Close"
+msgstr "Sluiten"
+
+#: src/installer.cpp
+msgid "Done"
+msgstr "Gereed"
+
+#: src/sidebar.cpp
+msgid "CATEGORIES"
+msgstr "CATEGORIEËN"
+
+#: src/sidebar.cpp
+msgid "Search"
+msgstr "Zoeken"
+
+#: src/sidebar.cpp src/storewindow.cpp
+msgid "Discover"
+msgstr "Ontdekken"
+
+#: src/sidebar.cpp src/storewindow.cpp
+msgid "Operations"
+msgstr "Bewerkingen"
+
+#: src/sidebar.cpp src/storewindow.cpp
+msgid "Updates"
+msgstr "Updates"
+
+#: src/sidebar.cpp
+msgid "Office"
+msgstr "Kantoor"
+
+#: src/sidebar.cpp
+msgid "Internet"
+msgstr "Internet"
+
+#: src/sidebar.cpp
+msgid "Multimedia"
+msgstr "Multimedia"
+
+#: src/sidebar.cpp
+msgid "Games"
+msgstr "Spellen"
+
+#: src/sidebar.cpp
+msgid "Graphics"
+msgstr "Grafisch"
+
+#: src/sidebar.cpp
+msgid "Development"
+msgstr "Ontwikkeling"
+
+#: src/sidebar.cpp
+msgid "Education"
+msgstr "Onderwijs"
+
+#: src/sidebar.cpp
+msgid "Science"
+msgstr "Wetenschap"
+
+#: src/sidebar.cpp src/storewindow.cpp
+msgid "System"
+msgstr "Systeem"
+
+#: src/sidebar.cpp
+msgid "Utilities"
+msgstr "Hulpmiddelen"
+
+#: src/storewindow.cpp
+msgid "Applications"
+msgstr "Toepassingen"
+
+#: src/storewindow.cpp data/lirio-appstore.desktop
+msgid "App Store"
+msgstr "App-winkel"
+
+#: src/storewindow.cpp
+msgid "Operation failed — click Try again"
+msgstr "Bewerking mislukt — klik op Opnieuw proberen"
+
+#: src/storewindow.cpp
+msgid "Operating system • Slot A/B/C"
+msgstr "Besturingssysteem • Slot A/B/C"
+
+#: src/storewindow.cpp
+msgid "Runtime"
+msgstr "Runtime"
+
+#: src/storewindow.cpp
+msgid "User"
+msgstr "Gebruiker"
+
+#: src/storewindow.cpp
+msgid "Install package (.AppImage / .flatpak)"
+msgstr "Pakket installeren (.AppImage / .flatpak)"
+
+#: src/storewindow.cpp
+msgid "Applications (*.AppImage, *.flatpak, *.flatpakref, *.flatpakrepo)"
+msgstr "Toepassingen (*.AppImage, *.flatpak, *.flatpakref, *.flatpakrepo)"
+
+#: src/storewindow.cpp
+msgid "Unsupported format. Use .AppImage, .flatpak, or .flatpakref."
+msgstr "Niet-ondersteund formaat. Gebruik .AppImage, .flatpak of .flatpakref."
+
+#: src/storewindow.cpp
+msgid "Featured"
+msgstr "Uitgelicht"
+
+#: src/storewindow.cpp
+msgid "Trending"
+msgstr "Populair"
+
+#: src/storewindow.cpp
+msgid "Operation canceled"
+msgstr "Bewerking geannuleerd"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "{name} was removed"
+msgstr "{name} is verwijderd"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Could not remove {name}"
+msgstr "Kan {name} niet verwijderen"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Removing {name}…"
+msgstr "{name} verwijderen…"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Update ready ({version}) — restart to apply"
+msgstr "Update gereed ({version}) — herstart om toe te passen"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "System update ({current} → {available})"
+msgstr "Systeemupdate ({current} → {available})"
+
+#: src/storewindow.cpp
+msgid "New atomic Lírio Linux image written to an inactive A/B/C slot. Your current system stays intact and the update takes effect after restarting."
+msgstr "Nieuwe atomaire Lírio Linux-image geschreven naar een inactief A/B/C-slot. Uw huidige systeem blijft intact en de update wordt actief na het herstarten."
+
+#: src/storewindow.cpp
+msgid "Flatpak Runtime"
+msgstr "Flatpak-runtime"
+
+#: src/storewindow.cpp
+msgid "Flatpak environment component used by installed applications. Updating it brings security fixes and compatibility improvements."
+msgstr "Flatpak-omgevingscomponent gebruikt door geïnstalleerde toepassingen. Bijwerken biedt beveiligingsfixes en compatibiliteitsverbeteringen."
+
+#: src/storewindow.cpp
+msgid "Flatpak Application"
+msgstr "Flatpak-toepassing"
+
+#: src/storewindow.cpp
+msgid "Update published on Flathub."
+msgstr "Update gepubliceerd op Flathub."
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Installing {name}…"
+msgstr "{name} installeren…"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "{name} was installed"
+msgstr "{name} is geïnstalleerd"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Could not install {name}"
+msgstr "Kan {name} niet installeren"
+
+#: src/storewindow.cpp
+msgid ""
+"Flatpak catalogue not found.\n"
+"Run `flatpak update --appstream flathub`."
+msgstr ""
+"Flatpak-catalogus niet gevonden.\n"
+"Voer `flatpak update --appstream flathub` uit."
+
+#: src/storewindow.cpp
+msgid "No applications installed yet."
+msgstr "Nog geen toepassingen geïnstalleerd."
+
+#: src/storewindow.cpp
+msgid "Install file…"
+msgstr "Bestand installeren…"
+
+#: src/storewindow.cpp
+msgid "No operations in progress."
+msgstr "Geen lopende bewerkingen."
+
+#: src/storewindow.cpp
+msgid "Everything is up to date."
+msgstr "Alles is bijgewerkt."
+
+#: src/storewindow.cpp
+msgid "Checking for updates…"
+msgstr "Controleren op updates…"
+
+#: src/storewindow.cpp
+msgid "Checking…"
+msgstr "Controleren…"
+
+#: src/storewindow.cpp
+msgid "Refresh"
+msgstr "Vernieuwen"
+
+#: src/storewindow.cpp
+msgid "Update all"
+msgstr "Alles bijwerken"
+
+#: src/storewindow.cpp src/sysupdate.cpp
+msgid "Authenticating system update…"
+msgstr "Systeemupdate verifiëren…"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Updating {name}…"
+msgstr "{name} bijwerken…"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "{name} ready! Restart your computer to apply."
+msgstr "{name} gereed! Herstart uw computer om toe te passen."
+
+#: src/storewindow.cpp
+msgid "Could not update the system"
+msgstr "Kan het systeem niet bijwerken"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "{name} was updated"
+msgstr "{name} is bijgewerkt"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Could not update {name}"
+msgstr "Kan {name} niet bijwerken"
+
+#: src/storewindow.cpp
+msgid "No applications in this category."
+msgstr "Geen toepassingen in deze categorie."
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Results in {category} for “{query}”"
+msgstr "Resultaten in {category} voor “{query}”"
+
+#: src/storewindow.cpp
+msgid "Nothing found in this category."
+msgstr "Niets gevonden in deze categorie."
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Results for “{query}”"
+msgstr "Resultaten voor “{query}”"
+
+#: src/storewindow.cpp
+msgid "Nothing found."
+msgstr "Niets gevonden."
+
+#: src/storewindow.cpp
+msgid "No connection to Flathub. Try again in a moment."
+msgstr "Geen verbinding met Flathub. Probeer het over een moment opnieuw."
+
+#: src/storewindow.cpp
+msgid "Update source removed"
+msgstr "Updatebron verwijderd"
+
+#: src/storewindow.cpp
+msgid "Update source saved"
+msgstr "Updatebron opgeslagen"
+
+#: src/storewindow.cpp
+msgid "Could not save update source"
+msgstr "Kan updatebron niet opslaan"
+
+#: data/lirio-appstore.desktop
+msgid "Application Store"
+msgstr "Toepassingenwinkel"
+
+#: data/lirio-appstore.desktop
+msgid "Install and manage Flatpak and AppImage applications"
+msgstr "Installeer en beheer Flatpak- en AppImage-toepassingen"
+
+msgid "Resolving shared libraries ({count} missing)…"
+msgstr "Gedeelde bibliotheken oplossen ({count} ontbrekend)…"
+
+msgid "Looking up libraries in Debian repository…"
+msgstr "Bibliotheken opzoeken in Debian-pakketbron…"
+
+msgid "Downloading runtime library {pkg}…"
+msgstr "Runtime-bibliotheek {pkg} downloaden…"
+
+msgid "Copying application…"
+msgstr "Toepassing kopiëren…"
+
+msgid "Just me"
+msgstr "Alleen voor mij"
+
+msgid "All users"
+msgstr "Alle gebruikers"
+
+msgid "Authenticating system-wide installation…"
+msgstr "Systeembrede installatie verifiëren…"
+
+msgid "Administrator authentication canceled or failed."
+msgstr "Beheerdersverificatie geannuleerd of mislukt."
+
+msgid "Installed for all users"
+msgstr "Geïnstalleerd voor alle gebruikers"
+
+msgid "Installed for all users (FUSE3)"
+msgstr "Geïnstalleerd voor alle gebruikers (FUSE3)"
+
+msgid "Installed for your user"
+msgstr "Geïnstalleerd voor uw gebruiker"
+
+msgid "Installed for your user (FUSE3)"
+msgstr "Geïnstalleerd voor uw gebruiker (FUSE3)"

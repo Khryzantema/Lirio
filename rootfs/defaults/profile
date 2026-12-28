@@ -1,0 +1,3 @@
+export PATH=/System/bin:/System/sbin
+export PS1='[lirio \w]# '
+alias ls='ls --ignore=bin --ignore=sbin --ignore=lib --ignore=lib64 --ignore=usr --ignore=etc --ignore=var --ignore=tmp --ignore=run --ignore=proc --ignore=sys --ignore=dev'

@@ -1,0 +1,2542 @@
+#!/usr/bin/env bash
+# lirio-theme-sync — Synchronizes Cutefish theme.conf settings to GTK 3/4,
+# GLib GSettings keyfile, and Qt5/Qt6 (qt5ct/qt6ct).
+set -euo pipefail
+
+declare -A CUTEFISH_PALETTE=(
+    [0]="#1a76ff"
+    [1]="#ff5c6d"
+    [2]="#35bf56"
+    [3]="#8266ff"
+    [4]="#ca64ac"
+    [5]="#fea042"
+    [6]="#4f596b"
+    [7]="#8e8e93"
+)
+
+DEFAULT_DARK_MODE=0
+DEFAULT_ACCENT="#1a76ff"
+DEFAULT_COLORED_CONTROLS=1
+DEFAULT_FONT="Inter"
+DEFAULT_FONT_SIZE="9"
+DEFAULT_BUTTON_LAYOUT="close,minimize,maximize:"
+
+normalize_path() {
+    local p="$1"
+    if command -v realpath >/dev/null 2>&1; then
+        realpath -m -- "$p"
+    else
+        printf '%s\n' "${p%/}"
+    fi
+}
+
+trim() {
+    local s="$1"
+    s="${s#"${s%%[![:space:]]*}"}"
+    s="${s%"${s##*[![:space:]]}"}"
+    printf '%s' "$s"
+}
+
+strip_quotes() {
+    local s="$1"
+    if [[ "$s" == \"*\" && "$s" == *\" && ${#s} -ge 2 ]]; then
+        s="${s:1:${#s}-2}"
+    elif [[ "$s" == \'*\' && "$s" == *\' && ${#s} -ge 2 ]]; then
+        s="${s:1:${#s}-2}"
+    fi
+    printf '%s' "$s"
+}
+
+find_theme_conf() {
+    local home_dir="${HOME:-}"
+    local tilde_dir=""
+    local candidates=()
+    local p
+
+    if [ -n "${XDG_CONFIG_HOME:-}" ]; then
+        candidates+=("${XDG_CONFIG_HOME%/}/cutefish/services.conf")
+        candidates+=("${XDG_CONFIG_HOME%/}/cutefishos/theme.conf")
+    fi
+    if [ -n "$home_dir" ]; then
+        candidates+=("${home_dir%/}/.config/cutefish/services.conf")
+        candidates+=("${home_dir%/}/.config/cutefishos/theme.conf")
+    fi
+    tilde_dir="$(getent passwd "$(id -u)" 2>/dev/null | cut -d: -f6 || true)"
+    if [ -n "$tilde_dir" ]; then
+        candidates+=("${tilde_dir%/}/.config/cutefish/services.conf")
+        candidates+=("${tilde_dir%/}/.config/cutefishos/theme.conf")
+    fi
+
+    for p in "${candidates[@]}"; do
+        if [ -f "$p" ] && [ -r "$p" ]; then
+            printf '%s\n' "$p"
+            return 0
+        fi
+    done
+    return 1
+}
+
+resolve_accent() {
+    local raw="${1,,}"
+    if [[ -n "${CUTEFISH_PALETTE[$raw]:-}" ]]; then
+        printf '%s' "${CUTEFISH_PALETTE[$raw]}"
+        return 0
+    fi
+    if [[ "$raw" =~ ^#[0-9a-f]{6}$ ]]; then
+        printf '%s' "$raw"
+        return 0
+    fi
+    if [[ "$raw" =~ ^#[0-9a-f]{8}$ ]]; then
+        printf '#%s' "${raw:3:6}"
+        return 0
+    fi
+    printf '%s' "$DEFAULT_ACCENT"
+}
+
+read_theme_conf() {
+    local conf_file="$1"
+    local line key val
+
+    DARK_MODE="$DEFAULT_DARK_MODE"
+    ACCENT_COLOR="$DEFAULT_ACCENT"
+    COLORED_CONTROLS="$DEFAULT_COLORED_CONTROLS"
+    SYSTEM_FONT="$DEFAULT_FONT"
+    SYSTEM_FONT_SIZE="$DEFAULT_FONT_SIZE"
+    BUTTON_LAYOUT="$DEFAULT_BUTTON_LAYOUT"
+    CUSTOM_ICON_THEME=""
+
+    [ -n "$conf_file" ] && [ -f "$conf_file" ] || return 0
+
+    while IFS= read -r line || [ -n "$line" ]; do
+        line="${line%$'\r'}"
+        line="$(trim "$line")"
+        [ -n "$line" ] || continue
+        case "$line" in
+            \#*|\;*|\[*) continue ;;
+        esac
+        [[ "$line" == *=* ]] || continue
+
+        key="$(trim "${line%%=*}")"
+        val="$(trim "${line#*=}")"
+        val="$(strip_quotes "$val")"
+
+        case "$key" in
+            DarkMode|darkMode)
+                case "${val,,}" in
+                    true|1|yes) DARK_MODE=1 ;;
+                    false|0|no) DARK_MODE=0 ;;
+                esac
+                ;;
+            AccentColor|accentColor)
+                ACCENT_COLOR="$(resolve_accent "$val")"
+                ;;
+            ColoredWindowControls|coloredWindowControls)
+                case "${val,,}" in
+                    true|1|yes) COLORED_CONTROLS=1 ;;
+                    false|0|no) COLORED_CONTROLS=0 ;;
+                esac
+                ;;
+            Font|systemFont)
+                if [ -n "$val" ]; then
+                    SYSTEM_FONT="$val"
+                fi
+                ;;
+            FontSize|systemFontPointSize)
+                if [[ "$val" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
+                    val="${val%.0}"
+                    SYSTEM_FONT_SIZE="$val"
+                fi
+                ;;
+            ButtonLayout|buttonLayout)
+                if [ -n "$val" ]; then
+                    BUTTON_LAYOUT="$val"
+                fi
+                ;;
+            IconTheme|iconTheme)
+                if [ -n "$val" ]; then
+                    CUSTOM_ICON_THEME="$val"
+                fi
+                ;;
+        esac
+    done < "$conf_file"
+}
+
+files_equal() {
+    [ -f "$1" ] && [ -f "$2" ] || return 1
+    local h1 h2
+    h1="$(sha256sum "$1" 2>/dev/null | awk '{print $1}')"
+    h2="$(sha256sum "$2" 2>/dev/null | awk '{print $1}')"
+    [ -n "$h1" ] && [ "$h1" = "$h2" ]
+}
+
+atomic_write() {
+    local target="$1"
+    local dir tmp
+    dir="$(dirname "$target")"
+    mkdir -p "$dir"
+    tmp="$(mktemp "$dir/.lirio-theme-sync.XXXXXX")"
+    cat > "$tmp"
+    chmod 644 "$tmp"
+
+    if [ -f "$target" ] && files_equal "$tmp" "$target"; then
+        rm -f "$tmp"
+        return 0
+    fi
+    mv -f "$tmp" "$target"
+}
+
+# Preserves the target file's inode so Flatpak single-file bind mounts
+# (e.g. --filesystem=xdg-config/kdeglobals:ro) see updates live.
+inplace_write() {
+    local target="$1"
+    local dir tmp
+    dir="$(dirname "$target")"
+    mkdir -p "$dir"
+    tmp="$(mktemp "$dir/.lirio-theme-sync.XXXXXX")"
+    cat > "$tmp"
+    chmod 644 "$tmp"
+
+    if [ -f "$target" ] && files_equal "$tmp" "$target"; then
+        rm -f "$tmp"
+        return 0
+    fi
+    if [ -f "$target" ] && [ ! -L "$target" ]; then
+        cat "$tmp" > "$target"
+        rm -f "$tmp"
+    else
+        mv -f "$tmp" "$target"
+    fi
+}
+
+write_gtk_settings_ini() {
+    local target="$1"
+    local tmp dir
+    dir="$(dirname "$target")"
+    mkdir -p "$dir"
+    local is_gtk4=0
+    case "$target" in
+        *gtk-4.0*) is_gtk4=1 ;;
+    esac
+
+    if [ ! -f "$target" ]; then
+        if [ "$is_gtk4" -eq 1 ]; then
+            atomic_write "$target" <<EOF
+[Settings]
+gtk-application-prefer-dark-theme=$DARK_MODE
+gtk-decoration-layout=$BUTTON_LAYOUT
+gtk-icon-theme-name=$ICON_THEME
+gtk-font-name=$FONT_DESC
+gtk-cursor-theme-name=Cutefish
+gtk-xft-antialias=1
+gtk-xft-hinting=1
+gtk-xft-hintstyle=hintslight
+gtk-xft-rgba=rgb
+gtk-hint-font-metrics=1
+EOF
+        else
+            atomic_write "$target" <<EOF
+[Settings]
+gtk-application-prefer-dark-theme=$DARK_MODE
+gtk-theme-name=$GTK_THEME
+gtk-decoration-layout=$BUTTON_LAYOUT
+gtk-icon-theme-name=$ICON_THEME
+gtk-font-name=$FONT_DESC
+gtk-cursor-theme-name=Cutefish
+gtk-xft-antialias=1
+gtk-xft-hinting=1
+gtk-xft-hintstyle=hintslight
+gtk-xft-rgba=rgb
+EOF
+        fi
+        return 0
+    fi
+
+    tmp="$(mktemp "$dir/.lirio-theme-sync.XXXXXX")"
+    awk \
+        -v dark="$DARK_MODE" \
+        -v theme="$GTK_THEME" \
+        -v layout="$BUTTON_LAYOUT" \
+        -v icons="$ICON_THEME" \
+        -v font="$FONT_DESC" \
+        -v is_gtk4="$is_gtk4" \
+        '
+        function emit_managed() {
+            if (!seen_dark) print "gtk-application-prefer-dark-theme=" dark
+            if (!is_gtk4 && !seen_theme) print "gtk-theme-name=" theme
+            if (!seen_layout) print "gtk-decoration-layout=" layout
+            if (!seen_icons) print "gtk-icon-theme-name=" icons
+            if (!seen_font) print "gtk-font-name=" font
+            if (!seen_cursor) print "gtk-cursor-theme-name=Cutefish"
+            if (!seen_aa) print "gtk-xft-antialias=1"
+            if (!seen_hinting) print "gtk-xft-hinting=1"
+            if (!seen_hintstyle) print "gtk-xft-hintstyle=hintslight"
+            if (!seen_rgba) print "gtk-xft-rgba=rgb"
+            if (is_gtk4 && !seen_metrics) print "gtk-hint-font-metrics=1"
+        }
+        /^[[:space:]]*\[/ {
+            if (in_settings) {
+                emit_managed()
+                in_settings = 0
+            }
+            sect = $0
+            gsub(/^[[:space:]]*\[|\][[:space:]]*$/, "", sect)
+            if (sect == "Settings") {
+                in_settings = 1
+                has_settings = 1
+            }
+            print
+            next
+        }
+        {
+            if (in_settings) {
+                if ($0 ~ /^[[:space:]]*gtk-application-prefer-dark-theme[[:space:]]*=/) {
+                    if (!seen_dark) print "gtk-application-prefer-dark-theme=" dark
+                    seen_dark = 1
+                    next
+                }
+                if ($0 ~ /^[[:space:]]*gtk-theme-name[[:space:]]*=/) {
+                    if (!is_gtk4 && !seen_theme) print "gtk-theme-name=" theme
+                    seen_theme = 1
+                    next
+                }
+                if ($0 ~ /^[[:space:]]*gtk-decoration-layout[[:space:]]*=/) {
+                    if (!seen_layout) print "gtk-decoration-layout=" layout
+                    seen_layout = 1
+                    next
+                }
+                if ($0 ~ /^[[:space:]]*gtk-icon-theme-name[[:space:]]*=/) {
+                    if (!seen_icons) print "gtk-icon-theme-name=" icons
+                    seen_icons = 1
+                    next
+                }
+                if ($0 ~ /^[[:space:]]*gtk-font-name[[:space:]]*=/) {
+                    if (!seen_font) print "gtk-font-name=" font
+                    seen_font = 1
+                    next
+                }
+                if ($0 ~ /^[[:space:]]*gtk-cursor-theme-name[[:space:]]*=/) {
+                    if (!seen_cursor) print "gtk-cursor-theme-name=Cutefish"
+                    seen_cursor = 1
+                    next
+                }
+                if ($0 ~ /^[[:space:]]*gtk-xft-antialias[[:space:]]*=/) {
+                    if (!seen_aa) print "gtk-xft-antialias=1"
+                    seen_aa = 1
+                    next
+                }
+                if ($0 ~ /^[[:space:]]*gtk-xft-hinting[[:space:]]*=/) {
+                    if (!seen_hinting) print "gtk-xft-hinting=1"
+                    seen_hinting = 1
+                    next
+                }
+                if ($0 ~ /^[[:space:]]*gtk-xft-hintstyle[[:space:]]*=/) {
+                    if (!seen_hintstyle) print "gtk-xft-hintstyle=hintslight"
+                    seen_hintstyle = 1
+                    next
+                }
+                if ($0 ~ /^[[:space:]]*gtk-xft-rgba[[:space:]]*=/) {
+                    if (!seen_rgba) print "gtk-xft-rgba=rgb"
+                    seen_rgba = 1
+                    next
+                }
+                if ($0 ~ /^[[:space:]]*gtk-hint-font-metrics[[:space:]]*=/) {
+                    if (is_gtk4 && !seen_metrics) print "gtk-hint-font-metrics=1"
+                    seen_metrics = 1
+                    next
+                }
+            }
+            print
+        }
+        END {
+            if (in_settings) {
+                emit_managed()
+            } else if (!has_settings) {
+                print "[Settings]"
+                emit_managed()
+            }
+        }
+        ' "$target" > "$tmp"
+    chmod 644 "$tmp"
+    if files_equal "$tmp" "$target"; then
+        rm -f "$tmp"
+    else
+        mv -f "$tmp" "$target"
+    fi
+}
+
+hex_to_rgb() {
+    local hex="${1#\#}"
+    printf '%d,%d,%d' "0x${hex:0:2}" "0x${hex:2:2}" "0x${hex:4:2}"
+}
+
+write_b64_file() {
+    local target="$1"
+    local b64="$2"
+    local dir tmp
+    dir="$(dirname "$target")"
+    mkdir -p "$dir"
+    tmp="$(mktemp "$dir/.lirio-theme-sync.XXXXXX")"
+    printf '%s' "$b64" | base64 -d > "$tmp"
+    chmod 644 "$tmp"
+    if [ -f "$target" ] && files_equal "$tmp" "$target"; then
+        rm -f "$tmp"
+        return 0
+    fi
+    mv -f "$tmp" "$target"
+}
+
+write_gtk_assets() {
+    local asset_dir="$1"
+    local stamp="${DARK_MODE}:${COLORED_CONTROLS}"
+    if [ -f "$asset_dir/.stamp" ] && [ "$(cat "$asset_dir/.stamp" 2>/dev/null)" = "$stamp" ] \
+       && [ -f "$asset_dir/close.png" ] && [ -f "$asset_dir/minimize.png" ] \
+       && [ -f "$asset_dir/maximize.png" ] && [ -f "$asset_dir/restore.png" ]; then
+        return 0
+    fi
+    local close_b64 min_b64 max_b64 restore_b64
+
+    if [ "$COLORED_CONTROLS" -eq 1 ]; then
+        close_b64="iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAYAAAByDd+UAAAAcElEQVR42mNgGAWjYKgDIyDWJUG9LlQP2ZZNA+JuILYmQr01VO00ci3VhRowjwhLrdHU6pLrS2siLLUmwWEUW0p1y/AZTDPLcFlKU8uwWUpzy+huIV2DlK6Jhq7Zgq4Zn+5FG90Lb7pXT6NgFAwOAAAx+jdpsG0VYQAAAABJRU5ErkJggg=="
+        min_b64="iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAYAAAByDd+UAAAAM0lEQVR42mNgGAWjYBSMglFAK8ALxEYUYl5SLIwE4nkU4shBbSHdg3QUjIJRMApGAfEAAHI+G5nldC3JAAAAAElFTkSuQmCC"
+        max_b64="iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAYAAAByDd+UAAAAiUlEQVR42mNgGAWjgI5AGIilcWBualumAMRVQNyDA2dT21I9IJ4JxPNw4B6oT6kK7IDYAwummYXYwKiFg8tCBWhqJDUhzYRmGWFSM3UVVLMdGVlGgVTfSUODZR40mGgORi2kuYXo2I6WFmLDM8nIMngBN7SKwVX9VJGT9ImxFFcFK8wwCkYBvQAA8FwqF5EONEgAAAAASUVORK5CYII="
+        restore_b64="iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAYAAAByDd+UAAAAfElEQVR42u2UsQnAMAwENYe6NGlduvJk2UALpDB41nyhIginfEFAD1cfNq8XqVREDqBZsgYMXFnSARa4wVlChvCNsoURSpE6mC6NmJ+MMKRjQ6uJiguy+6bO2kb7KMJkSNUrvav68pcKQxoPmSqMKaGwimSZC6Ksbaz8Kw/NxCYF25webAAAAABJRU5ErkJggg=="
+    elif [ "$DARK_MODE" -eq 1 ]; then
+        close_b64="iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAYAAAByDd+UAAAAiElEQVR42u3WwQ3AIAgFUHfj1gnYuhu4QIegmHhoTGP5pvnxwIGb8owBtJhZYUZJMMG/wcNDgITS9yyBbWP1OD00gGlfW2fo12lbgiuA6rBWVq9UA6gCBwsVzSwhhCFV+pYYxtC2GAEYW+nDJwpj24PUK6UWDbUtqI1PH2304U1/nvKLkeAe4A0NnXnQcCMJPwAAAABJRU5ErkJggg=="
+        min_b64="iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAYAAAByDd+UAAAAP0lEQVR42mP4//8/Az0xw6iFoxaOWjhq4cixUASIvSjEIqRY2ArErynErYPaQroH6Wi2GLVw1MJRC0ctJB4DABHzUFx8vd2rAAAAAElFTkSuQmCC"
+        max_b64="iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAYAAAByDd+UAAAAl0lEQVR42u2WsQ3AIAwEWYGeAShZIltkgwyVKdiDHVwyBHHhKsJIRhhFiosrwymWn8e11txOnAl/LQxIZPCrhQnJSGG4Oems8EAAqQyF/nTpSE/k6qAm7GHCbwkTbaN0kYAiEyTCQB8BHSKNTJIGP9JYKo1J/Wozobrwzakp7AETkRkKPVUMVz95tPqzBewHBRvsTWPCbTwUO2XmNYJ1JQAAAABJRU5ErkJggg=="
+        restore_b64="iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAYAAAByDd+UAAAAlUlEQVR42u2WMQrAIAxFvU3mjr2Au2sv2kt4iS4uHsL+IYUSUihopNAMb3F5RH8+htZamElw4ReFC6BZwggy2N9Ke4UbqOAAqwsthHfIWihRg9QrTKCwVJJ5ZYbvYeJJJdGrTTaIdk3JQrjwg2tBKL1S7ZA40lrUK086/EpJWWRTocSFw4VXkPJTg1gsPmnd6L+2/wlPyURf3IemTUkAAAAASUVORK5CYII="
+    else
+        close_b64="iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAYAAAByDd+UAAAAiElEQVR42mMwMrJgoCdmGLVw1EJqW+gFxM4kGOgM1UOWhSCN94D4PBBHEGFZBFTtPXyWEnItyIDXRFgagabWmdwgjSDC0ggSHEZUosFnIEmWkZJKsRlMsmWkZgt0C0i2jJx8iGwpyZYNegvpGqR0TTR0zRZ0zfh0L9roXnjTvXoabWKMWjg4LAQAMiEwV6Lt8UwAAAAASUVORK5CYII="
+        min_b64="iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAYAAAByDd+UAAAAPklEQVR42mMwMrJgoCdmGLVw1MJRC0ctHDkWigCxF4VYhBQLW4H4NYW4dVBbSPcgHc0WoxaOWjhq4aiFxGMANncG4zD+xZsAAAAASUVORK5CYII="
+        max_b64="iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAYAAAByDd+UAAAAmUlEQVR42mMwMrJgoCdmGLVwRFsoA8QaOLAgtS00AOKtQHwBB56Py1JyLXQF4sdA/BoHvgD1KVWDNAaIs7FgmlmIDY9aOLgsNICmRlIT0mNolpEhxUIZqKbHUENIzTIGpGZ8DWiwvIYGE82LtlELaW4hOo6hpYXY8GMysgxeCwWhVQyu6mcrvqRPbgUsiKeClRlt04xaSDcMADi/HG03BTO9AAAAAElFTkSuQmCC"
+        restore_b64="iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAYAAAByDd+UAAAAlklEQVR42u2WMQrAIAxFvU1mndoLuGftRXsJL9HFxUs0QwolpFDQSKEZ3uLyiP58DCktYSbBhV8URgJmCTNRiP2ttFe4EY04iNWFFsI7YC2UqEHqFSJRWSopvDLD9xB5Ukn2apMNol0TWggjP7gWhNor1Q6BI61FvfGkw68UlEU2FUpcOFx4Bak8NYjF4oPWjf5r+5/wBO3IFmNhvQg6AAAAAElFTkSuQmCC"
+    fi
+
+    write_b64_file "$asset_dir/close.png" "$close_b64"
+    write_b64_file "$asset_dir/minimize.png" "$min_b64"
+    write_b64_file "$asset_dir/maximize.png" "$max_b64"
+    write_b64_file "$asset_dir/restore.png" "$restore_b64"
+    printf '%s\n' "$stamp" > "$asset_dir/.stamp"
+}
+
+write_gtk3_css() {
+    local target="$1"
+    local close_bg min_bg max_bg accent_rgb close_hover min_hover max_hover
+    local ctrl_bg ctrl_hover_bg ctrl_inactive menu_hl
+
+    accent_rgb="$(hex_to_rgb "$ACCENT_COLOR")"
+    ctrl_bg="alpha(@theme_fg_color, 0.08)"
+    ctrl_hover_bg="alpha(@theme_fg_color, 0.16)"
+    ctrl_inactive="alpha(@theme_fg_color, 0.24)"
+    menu_hl="rgba($accent_rgb, 0.88)"
+
+    if [ "$COLORED_CONTROLS" -eq 1 ]; then
+        close_bg="#ee5a6a"
+        min_bg="#f4b63f"
+        max_bg="#3cc68a"
+        close_hover="#d94a59"
+        min_hover="#dba02f"
+        max_hover="#2fb279"
+    else
+        close_bg="$ctrl_bg"
+        min_bg="$ctrl_bg"
+        max_bg="$ctrl_bg"
+        close_hover="#ee5a6a"
+        min_hover="$ctrl_hover_bg"
+        max_hover="$ctrl_hover_bg"
+    fi
+
+    # Use dynamic GTK3 theme color references (@theme_bg_color, @theme_fg_color,
+    # @theme_base_color, alpha/shade) instead of hardcoded light/dark hex colors
+    # so running GTK3 apps (including Zen Browser CSD) switch Light <-> Dark
+    # instantaneously when SettingsPortal toggles gtk-theme (Adwaita <-> Adwaita-dark).
+    atomic_write "$target" <<EOF
+/* Managed by lirio-theme-sync — Bromélia / Cutefish GTK3 bridge */
+@define-color theme_selected_bg_color $ACCENT_COLOR;
+@define-color theme_selected_fg_color #ffffff;
+
+window.background:not(.popup) {
+  background-color: @theme_bg_color;
+  color: @theme_fg_color;
+}
+
+treeview.view,
+textview,
+textview text,
+iconview,
+list,
+viewport,
+scrolledwindow,
+notebook > stack {
+  background-color: @theme_base_color;
+  color: @theme_fg_color;
+}
+
+treeview.view header button {
+  background-color: @theme_bg_color;
+  color: @theme_fg_color;
+  border-radius: 0;
+  border-bottom: 1px solid alpha(@theme_fg_color, 0.08);
+}
+
+treeview.view:selected,
+list row:selected {
+  background-color: $menu_hl;
+  color: #ffffff;
+}
+
+frame > border {
+  border-color: alpha(@theme_fg_color, 0.12);
+  border-radius: 8px;
+}
+
+stackswitcher.linked {
+  background-color: $ctrl_bg;
+  border-radius: 9999px;
+  padding: 3px;
+}
+stackswitcher.linked > button {
+  background-color: transparent;
+  border-radius: 9999px;
+  min-height: 24px;
+  padding: 2px 14px;
+  color: @theme_fg_color;
+}
+stackswitcher.linked > button:checked {
+  background-color: @theme_base_color;
+  color: @theme_fg_color;
+}
+
+headerbar,
+.titlebar {
+  background-image: none;
+  background-color: @theme_bg_color;
+  color: @theme_fg_color;
+  box-shadow: none;
+}
+headerbar {
+  border-bottom: 1px solid alpha(@theme_fg_color, 0.08);
+}
+.titlebar:not(headerbar) {
+  border-radius: 12px 12px 0 0;
+}
+.maximized .titlebar,
+.fullscreen .titlebar,
+.tiled .titlebar {
+  border-radius: 0;
+}
+
+button {
+  border-radius: 10px;
+  background-image: none;
+  background-color: alpha(@theme_fg_color, 0.08);
+  color: @theme_fg_color;
+  border: none;
+  box-shadow: none;
+  text-shadow: none;
+  min-height: 28px;
+  transition: background-color 120ms ease;
+}
+button:hover { background-color: alpha(@theme_fg_color, 0.14); }
+button:active, button:checked { background-color: alpha(@theme_fg_color, 0.20); }
+button:focus { box-shadow: 0 0 0 2px rgba($accent_rgb, 0.50); }
+
+button.suggested-action {
+  background-color: $ACCENT_COLOR;
+  color: #ffffff;
+}
+button.suggested-action:hover { opacity: 0.92; }
+
+button.destructive-action {
+  background-color: #ff453a;
+  color: #ffffff;
+}
+
+button.flat,
+headerbar button:not(.suggested-action):not(.destructive-action):not(.titlebutton):not(:checked) {
+  background-color: transparent;
+}
+button.flat:hover,
+headerbar button:not(.suggested-action):not(.destructive-action):not(.titlebutton):hover {
+  background-color: alpha(@theme_fg_color, 0.14);
+}
+
+/* GTK3 traffic lights: paint directly on button.titlebutton (required by
+   Firefox/Zen Gecko CSD as well as standard GtkHeaderBar) and hide the stock
+   symbolic child image. Placed after generic button rules so min-height/radius
+   and :active never leak into window controls. */
+headerbar button.titlebutton.close,
+headerbar button.titlebutton.minimize,
+headerbar button.titlebutton.maximize,
+headerbar button.titlebutton.restore,
+.titlebar button.titlebutton.close,
+.titlebar button.titlebutton.minimize,
+.titlebar button.titlebutton.maximize,
+.titlebar button.titlebutton.restore {
+  min-width: 14px;
+  min-height: 14px;
+  padding: 0;
+  margin: 0 4px;
+  border: none;
+  border-radius: 9999px;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.14);
+  color: transparent;
+  background-image: none;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 14px 14px;
+  -gtk-icon-shadow: none;
+  transition: background-color 140ms ease;
+}
+
+headerbar button.titlebutton.close > image,
+headerbar button.titlebutton.minimize > image,
+headerbar button.titlebutton.maximize > image,
+headerbar button.titlebutton.restore > image,
+.titlebar button.titlebutton.close > image,
+.titlebar button.titlebutton.minimize > image,
+.titlebar button.titlebutton.maximize > image,
+.titlebar button.titlebutton.restore > image {
+  color: transparent;
+  -gtk-icon-source: none;
+  background: none;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+}
+
+headerbar button.titlebutton.close,
+.titlebar button.titlebutton.close { background-color: $close_bg; }
+headerbar button.titlebutton.minimize,
+.titlebar button.titlebutton.minimize { background-color: $min_bg; }
+headerbar button.titlebutton.maximize,
+headerbar button.titlebutton.restore,
+.titlebar button.titlebutton.maximize,
+.titlebar button.titlebutton.restore { background-color: $max_bg; }
+
+headerbar button.titlebutton.close:backdrop,
+headerbar button.titlebutton.minimize:backdrop,
+headerbar button.titlebutton.maximize:backdrop,
+headerbar button.titlebutton.restore:backdrop,
+.titlebar button.titlebutton.close:backdrop,
+.titlebar button.titlebutton.minimize:backdrop,
+.titlebar button.titlebutton.maximize:backdrop,
+.titlebar button.titlebutton.restore:backdrop {
+  background-color: $ctrl_inactive;
+  background-image: none;
+}
+
+headerbar button.titlebutton.close:hover,
+.titlebar button.titlebutton.close:hover {
+  background-color: $close_hover;
+  background-image: url("assets/close.png");
+}
+headerbar button.titlebutton.close:active,
+.titlebar button.titlebutton.close:active {
+  background-color: #be4855;
+  background-image: url("assets/close.png");
+}
+headerbar button.titlebutton.minimize:hover,
+headerbar button.titlebutton.minimize:active,
+.titlebar button.titlebutton.minimize:hover,
+.titlebar button.titlebutton.minimize:active {
+  background-color: $min_hover;
+  background-image: url("assets/minimize.png");
+}
+headerbar button.titlebutton.maximize:hover,
+headerbar button.titlebutton.maximize:active,
+.titlebar button.titlebutton.maximize:hover,
+.titlebar button.titlebutton.maximize:active {
+  background-color: $max_hover;
+  background-image: url("assets/maximize.png");
+}
+headerbar button.titlebutton.restore:hover,
+headerbar button.titlebutton.restore:active,
+.titlebar button.titlebutton.restore:hover,
+.titlebar button.titlebutton.restore:active,
+.maximized headerbar button.titlebutton.maximize:hover,
+.maximized headerbar button.titlebutton.maximize:active,
+.maximized .titlebar button.titlebutton.maximize:hover,
+.maximized .titlebar button.titlebutton.maximize:active {
+  background-color: $max_hover;
+  background-image: url("assets/restore.png");
+}
+
+entry,
+spinbutton {
+  border-radius: 8px;
+  background-image: none;
+  background-color: @theme_base_color;
+  color: @theme_fg_color;
+  border: 1px solid alpha(@theme_fg_color, 0.14);
+  box-shadow: none;
+  min-height: 32px;
+}
+entry:focus,
+spinbutton:focus {
+  border-color: $ACCENT_COLOR;
+  box-shadow: 0 0 0 2px rgba($accent_rgb, 0.25);
+}
+
+switch {
+  border-radius: 9999px;
+  background-image: none;
+  background-color: alpha(@theme_fg_color, 0.22);
+  border: none;
+  min-width: 38px;
+  min-height: 20px;
+  box-shadow: none;
+}
+switch:checked {
+  background-color: $ACCENT_COLOR;
+}
+switch slider {
+  border-radius: 9999px;
+  background-image: none;
+  background-color: #ffffff;
+  border: none;
+  min-width: 16px;
+  min-height: 16px;
+  margin: 2px;
+  box-shadow: none;
+}
+
+checkbutton check,
+radiobutton radio {
+  min-width: 18px;
+  min-height: 18px;
+  background-image: none;
+  background-color: @theme_base_color;
+  border: 1px solid alpha(@theme_fg_color, 0.24);
+  box-shadow: none;
+}
+checkbutton check { border-radius: 6px; }
+radiobutton radio { border-radius: 9999px; }
+checkbutton check:checked,
+checkbutton check:indeterminate,
+radiobutton radio:checked {
+  background-color: $ACCENT_COLOR;
+  border-color: $ACCENT_COLOR;
+  color: #ffffff;
+}
+
+scale trough {
+  min-height: 4px;
+  min-width: 4px;
+  border-radius: 9999px;
+  background-image: none;
+  background-color: alpha(@theme_fg_color, 0.18);
+  border: none;
+}
+scale highlight {
+  border-radius: 9999px;
+  background-image: none;
+  background-color: $ACCENT_COLOR;
+  border: none;
+}
+scale slider {
+  min-width: 22px;
+  min-height: 22px;
+  margin: -9px;
+  border-radius: 9999px;
+  background-image: none;
+  background-color: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.20);
+}
+
+progressbar trough {
+  min-height: 6px;
+  border-radius: 9999px;
+  background-image: none;
+  background-color: alpha(@theme_fg_color, 0.12);
+  border: none;
+}
+progressbar progress {
+  min-height: 6px;
+  border-radius: 9999px;
+  background-image: none;
+  background-color: $ACCENT_COLOR;
+}
+
+notebook > header {
+  background-color: @theme_bg_color;
+  border: none;
+  padding: 3px;
+}
+notebook > header tabs tab {
+  background-color: transparent;
+  color: @theme_fg_color;
+  border-radius: 8px;
+  margin: 2px;
+  padding: 5px 12px;
+  border: none;
+  box-shadow: none;
+}
+notebook > header tabs tab:checked {
+  background-color: @theme_base_color;
+  color: @theme_fg_color;
+}
+
+popover,
+menu {
+  border-radius: 12px;
+  background-color: @theme_base_color;
+  color: @theme_fg_color;
+  border: 1px solid alpha(@theme_fg_color, 0.14);
+  padding: 5px;
+}
+menuitem {
+  border-radius: 7px;
+  padding: 5px 10px;
+}
+menuitem:hover {
+  background-color: $menu_hl;
+  color: #ffffff;
+}
+
+.sidebar,
+placessidebar,
+stacksidebar {
+  background-color: shade(@theme_bg_color, 0.96);
+  border-right: 1px solid alpha(@theme_fg_color, 0.08);
+}
+.sidebar row:selected,
+placessidebar row:selected {
+  border-radius: 8px;
+  background-color: $menu_hl;
+  color: #ffffff;
+}
+
+scrollbar slider {
+  min-width: 6px;
+  min-height: 6px;
+  border-radius: 9999px;
+  background-color: alpha(@theme_fg_color, 0.35);
+}
+scrollbar slider:hover,
+scrollbar slider:active {
+  background-color: alpha(@theme_fg_color, 0.50);
+}
+EOF
+}
+
+write_gtk4_css() {
+    local target="$1"
+    local window_bg window_fg second_bg alt_bg headerbar_bg sidebar_bg
+    local border_col subtle_border toggle_border btn_bg btn_hover btn_active
+    local switch_bg slider_track seg_track tab_plate tab_plate_shadow
+    local scroll_thumb scroll_drag menu_hl
+    local ctrl_bg ctrl_hover_bg ctrl_inactive close_bg min_bg max_bg accent_rgb ctrl_icon_hover
+
+    accent_rgb="$(hex_to_rgb "$ACCENT_COLOR")"
+
+    if [ "$DARK_MODE" -eq 1 ]; then
+        window_bg="#1c1c1d"
+        window_fg="#ffffff"
+        second_bg="#2c2c2d"
+        alt_bg="#3c3c3d"
+        headerbar_bg="#242426"
+        sidebar_bg="#181819"
+        border_col="rgba(255, 255, 255, 0.12)"
+        subtle_border="rgba(255, 255, 255, 0.08)"
+        toggle_border="rgba(255, 255, 255, 0.28)"
+        btn_bg="#3c3c3d"
+        btn_hover="#48484a"
+        btn_active="#424244"
+        switch_bg="rgba(255, 255, 255, 0.20)"
+        slider_track="rgba(255, 255, 255, 0.30)"
+        seg_track="rgba(255, 255, 255, 0.06)"
+        tab_plate="#58585a"
+        tab_plate_shadow="0 1px 4px rgba(0, 0, 0, 0.22)"
+        scroll_thumb="#8e8e8e"
+        scroll_drag="#777777"
+        menu_hl="rgba($accent_rgb, 0.82)"
+        ctrl_bg="rgba(255, 255, 255, 0.10)"
+        ctrl_hover_bg="rgba(255, 255, 255, 0.20)"
+        ctrl_inactive="rgba(255, 255, 255, 0.30)"
+        ctrl_icon_hover="rgba(255, 255, 255, 0.90)"
+    else
+        window_bg="#f5f6fa"
+        window_fg="#323238"
+        second_bg="#ffffff"
+        alt_bg="#e8ebef"
+        headerbar_bg="#eef0f5"
+        sidebar_bg="#ebedf3"
+        border_col="rgba(50, 50, 56, 0.12)"
+        subtle_border="rgba(50, 50, 56, 0.08)"
+        toggle_border="rgba(50, 50, 56, 0.20)"
+        btn_bg="#e8ebef"
+        btn_hover="#dde1e7"
+        btn_active="#cfd4dc"
+        switch_bg="rgba(50, 50, 56, 0.20)"
+        slider_track="rgba(0, 0, 0, 0.10)"
+        seg_track="rgba(0, 0, 0, 0.04)"
+        tab_plate="#ffffff"
+        tab_plate_shadow="0 1px 3px rgba(0, 0, 0, 0.12)"
+        scroll_thumb="#999999"
+        scroll_drag="#808080"
+        menu_hl="rgba($accent_rgb, 0.90)"
+        ctrl_bg="rgba(50, 50, 56, 0.07)"
+        ctrl_hover_bg="rgba(50, 50, 56, 0.15)"
+        ctrl_inactive="rgba(50, 50, 56, 0.20)"
+        ctrl_icon_hover="rgba(50, 50, 56, 0.90)"
+    fi
+
+    local close_hover min_hover max_hover
+    if [ "$COLORED_CONTROLS" -eq 1 ]; then
+        close_bg="#ee5a6a"
+        min_bg="#f4b63f"
+        max_bg="#3cc68a"
+        close_hover="#d94a59"
+        min_hover="#dba02f"
+        max_hover="#2fb279"
+        ctrl_icon_hover="rgba(0, 0, 0, 0.60)"
+    else
+        close_bg="$ctrl_bg"
+        min_bg="$ctrl_bg"
+        max_bg="$ctrl_bg"
+        close_hover="#ee5a6a"
+        min_hover="$ctrl_hover_bg"
+        max_hover="$ctrl_hover_bg"
+    fi
+
+    atomic_write "$target" <<EOF
+/* Managed by lirio-theme-sync — Bromélia / Cutefish GTK4 + libadwaita bridge
+   Uses CSS custom properties + @media (prefers-color-scheme) so running GTK4
+   and libadwaita apps switch Light <-> Dark live via xdg-desktop-portal. */
+:root {
+  --accent-bg-color: $ACCENT_COLOR;
+  --accent-color: $ACCENT_COLOR;
+  --accent-fg-color: #ffffff;
+  --window-bg-color: $window_bg;
+  --window-fg-color: $window_fg;
+  --view-bg-color: $second_bg;
+  --view-fg-color: $window_fg;
+  --headerbar-bg-color: $headerbar_bg;
+  --headerbar-fg-color: $window_fg;
+  --headerbar-border-color: $subtle_border;
+  --sidebar-bg-color: $sidebar_bg;
+  --sidebar-fg-color: $window_fg;
+  --secondary-sidebar-bg-color: $sidebar_bg;
+  --card-bg-color: $second_bg;
+  --dialog-bg-color: $window_bg;
+  --popover-bg-color: $second_bg;
+
+  --cf-alt-bg: $alt_bg;
+  --cf-border: $border_col;
+  --cf-subtle-border: $subtle_border;
+  --cf-toggle-border: $toggle_border;
+  --cf-btn-bg: $btn_bg;
+  --cf-btn-hover: $btn_hover;
+  --cf-btn-active: $btn_active;
+  --cf-switch-bg: $switch_bg;
+  --cf-slider-track: $slider_track;
+  --cf-seg-track: $seg_track;
+  --cf-tab-plate: $tab_plate;
+  --cf-tab-shadow: $tab_plate_shadow;
+  --cf-scroll-thumb: $scroll_thumb;
+  --cf-scroll-drag: $scroll_drag;
+  --cf-menu-hl: $menu_hl;
+  --cf-ctrl-inactive: $ctrl_inactive;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --window-bg-color: #f5f6fa;
+    --window-fg-color: #323238;
+    --view-bg-color: #ffffff;
+    --view-fg-color: #323238;
+    --headerbar-bg-color: #eef0f5;
+    --headerbar-fg-color: #323238;
+    --headerbar-border-color: rgba(50, 50, 56, 0.08);
+    --sidebar-bg-color: #ebedf3;
+    --sidebar-fg-color: #323238;
+    --secondary-sidebar-bg-color: #ebedf3;
+    --card-bg-color: #ffffff;
+    --dialog-bg-color: #f5f6fa;
+    --popover-bg-color: #ffffff;
+
+    --cf-alt-bg: #e8ebef;
+    --cf-border: rgba(50, 50, 56, 0.12);
+    --cf-subtle-border: rgba(50, 50, 56, 0.08);
+    --cf-toggle-border: rgba(50, 50, 56, 0.20);
+    --cf-btn-bg: #e8ebef;
+    --cf-btn-hover: #dde1e7;
+    --cf-btn-active: #cfd4dc;
+    --cf-switch-bg: rgba(50, 50, 56, 0.20);
+    --cf-slider-track: rgba(0, 0, 0, 0.10);
+    --cf-seg-track: rgba(0, 0, 0, 0.04);
+    --cf-tab-plate: #ffffff;
+    --cf-tab-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    --cf-scroll-thumb: #999999;
+    --cf-scroll-drag: #808080;
+    --cf-menu-hl: rgba($accent_rgb, 0.90);
+    --cf-ctrl-inactive: rgba(50, 50, 56, 0.20);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --window-bg-color: #1c1c1d;
+    --window-fg-color: #ffffff;
+    --view-bg-color: #2c2c2d;
+    --view-fg-color: #ffffff;
+    --headerbar-bg-color: #242426;
+    --headerbar-fg-color: #ffffff;
+    --headerbar-border-color: rgba(255, 255, 255, 0.08);
+    --sidebar-bg-color: #181819;
+    --sidebar-fg-color: #ffffff;
+    --secondary-sidebar-bg-color: #181819;
+    --card-bg-color: #2c2c2d;
+    --dialog-bg-color: #1c1c1d;
+    --popover-bg-color: #2c2c2d;
+
+    --cf-alt-bg: #3c3c3d;
+    --cf-border: rgba(255, 255, 255, 0.12);
+    --cf-subtle-border: rgba(255, 255, 255, 0.08);
+    --cf-toggle-border: rgba(255, 255, 255, 0.28);
+    --cf-btn-bg: #3c3c3d;
+    --cf-btn-hover: #48484a;
+    --cf-btn-active: #424244;
+    --cf-switch-bg: rgba(255, 255, 255, 0.20);
+    --cf-slider-track: rgba(255, 255, 255, 0.30);
+    --cf-seg-track: rgba(255, 255, 255, 0.06);
+    --cf-tab-plate: #58585a;
+    --cf-tab-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+    --cf-scroll-thumb: #8e8e8e;
+    --cf-scroll-drag: #777777;
+    --cf-menu-hl: rgba($accent_rgb, 0.82);
+    --cf-ctrl-inactive: rgba(255, 255, 255, 0.30);
+  }
+}
+
+window.background {
+  background-color: var(--window-bg-color);
+  color: var(--window-fg-color);
+}
+
+window.csd,
+dialog.csd {
+  border-radius: 14px;
+}
+
+window.csd.maximized,
+window.csd.fullscreen,
+window.csd.tiled {
+  border-radius: 0;
+}
+
+headerbar {
+  background-image: none;
+  background-color: var(--headerbar-bg-color);
+  color: var(--headerbar-fg-color);
+  box-shadow: inset 0 -1px var(--cf-subtle-border);
+  border: none;
+  min-height: 44px;
+  padding: 0 6px;
+}
+
+/* Cutefish Button: 10px radius, borderless alternateBackground fill */
+button {
+  background-image: none;
+  background-color: var(--cf-btn-bg);
+  color: var(--window-fg-color);
+  border: none;
+  border-radius: 10px;
+  box-shadow: none;
+  text-shadow: none;
+  min-height: 30px;
+  padding: 4px 12px;
+  transition: background-color 120ms ease;
+}
+button:hover {
+  background-color: var(--cf-btn-hover);
+}
+button:active {
+  background-color: var(--cf-btn-active);
+}
+button:checked {
+  background-color: $ACCENT_COLOR;
+  color: #ffffff;
+}
+button:focus-visible {
+  outline: 2px solid rgba($accent_rgb, 0.50);
+  outline-offset: 1px;
+}
+button.suggested-action {
+  background-color: $ACCENT_COLOR;
+  color: #ffffff;
+}
+button.suggested-action:hover {
+  opacity: 0.92;
+}
+button.destructive-action {
+  background-color: #ff453a;
+  color: #ffffff;
+}
+button.flat,
+headerbar button:not(.suggested-action):not(.destructive-action):not(.toggle):not(:checked) {
+  background-color: transparent;
+}
+button.flat:hover,
+headerbar button:not(.suggested-action):not(.destructive-action):hover {
+  background-color: var(--cf-btn-hover);
+}
+
+/* Cutefish SegmentedControl look for stackswitcher / headerbar switcher */
+stackswitcher.linked {
+  background-color: var(--cf-seg-track);
+  border-radius: 9999px;
+  padding: 3px;
+  border: none;
+  box-shadow: none;
+}
+stackswitcher.linked > button {
+  background-color: transparent;
+  border: none;
+  border-radius: 9999px;
+  min-height: 26px;
+  padding: 2px 14px;
+  margin: 0;
+  box-shadow: none;
+  color: var(--window-fg-color);
+}
+stackswitcher.linked > button:hover {
+  background-color: rgba(128, 128, 128, 0.12);
+}
+stackswitcher.linked > button:checked {
+  background-color: var(--cf-tab-plate);
+  color: var(--window-fg-color);
+  box-shadow: var(--cf-tab-shadow);
+}
+
+/* Cutefish TextField & ComboBox: 8px radius, borderless alternateBackground fill, 34px tall */
+entry,
+spinbutton,
+combobox > box > button.combo,
+dropdown > button {
+  background-image: none;
+  background-color: var(--cf-alt-bg);
+  color: var(--window-fg-color);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  min-height: 32px;
+  box-shadow: none;
+}
+entry:focus-within,
+spinbutton:focus-within {
+  border-color: $ACCENT_COLOR;
+  box-shadow: 0 0 0 2px rgba($accent_rgb, 0.25);
+  outline: none;
+}
+
+/* Linked controls & editable ComboBox (comboboxentry): fuse cleanly into one Cutefish pill */
+.linked:not(stackswitcher) > button,
+.linked:not(stackswitcher) > entry,
+.linked:not(stackswitcher) > combobox > box > button.combo,
+.linked:not(stackswitcher) > dropdown > button {
+  border-radius: 0;
+  margin-left: 0;
+  margin-right: 0;
+}
+.linked:not(stackswitcher) > button:first-child,
+.linked:not(stackswitcher) > entry:first-child,
+.linked:not(stackswitcher) > combobox:first-child > box > button.combo,
+.linked:not(stackswitcher) > dropdown:first-child > button {
+  border-top-left-radius: 8px;
+  border-bottom-left-radius: 8px;
+}
+.linked:not(stackswitcher) > button:last-child,
+.linked:not(stackswitcher) > entry:last-child,
+.linked:not(stackswitcher) > combobox:last-child > box > button.combo,
+.linked:not(stackswitcher) > dropdown:last-child > button {
+  border-top-right-radius: 8px;
+  border-bottom-right-radius: 8px;
+}
+.linked:not(stackswitcher) > button:only-child,
+.linked:not(stackswitcher) > entry:only-child {
+  border-radius: 8px;
+}
+
+combobox > box.linked {
+  background-color: var(--cf-alt-bg);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  box-shadow: none;
+}
+combobox > box.linked:focus-within {
+  border-color: $ACCENT_COLOR;
+  box-shadow: 0 0 0 2px rgba($accent_rgb, 0.25);
+}
+combobox > box.linked > entry.combo {
+  background-color: transparent;
+  border: none;
+  border-radius: 8px 0 0 8px;
+  box-shadow: none;
+}
+combobox > box.linked > entry.combo:focus-within {
+  border: none;
+  box-shadow: none;
+}
+combobox > box.linked > button.combo {
+  background-color: transparent;
+  border: none;
+  border-radius: 0 8px 8px 0;
+  padding: 0 8px;
+  box-shadow: none;
+}
+combobox > box.linked > button.combo:hover {
+  background-color: var(--cf-btn-hover);
+}
+combobox > box.linked > button.combo:only-child {
+  border-radius: 8px;
+}
+spinbutton > button {
+  background-color: transparent;
+  border-radius: 6px;
+  min-height: 24px;
+  min-width: 24px;
+  padding: 2px;
+}
+spinbutton > button:hover {
+  background-color: var(--cf-btn-hover);
+}
+textview,
+textview > text {
+  background-image: none;
+  background-color: var(--view-bg-color);
+  color: var(--view-fg-color);
+  border-radius: 8px;
+}
+
+/* Cutefish Switch: sleek 38x20 pill track + 16x16 white circle handle */
+switch {
+  background-image: none;
+  background-color: var(--cf-switch-bg);
+  border: none;
+  border-radius: 9999px;
+  min-width: 38px;
+  min-height: 20px;
+  padding: 0;
+  box-shadow: none;
+  transition: background-color 140ms ease;
+}
+switch:checked {
+  background-color: $ACCENT_COLOR;
+}
+switch > slider {
+  background-image: none;
+  background-color: #ffffff;
+  border: none;
+  border-radius: 9999px;
+  min-width: 16px;
+  min-height: 16px;
+  margin: 2px;
+  box-shadow: none;
+}
+
+/* Cutefish CheckBox (20x20, r=6) & RadioButton (20x20, circle) */
+checkbutton > check,
+checkbutton > radio {
+  min-width: 18px;
+  min-height: 18px;
+  background-image: none;
+  background-color: var(--view-bg-color);
+  border: 1px solid var(--cf-toggle-border);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+checkbutton > check { border-radius: 6px; }
+checkbutton > radio { border-radius: 9999px; box-shadow: none; }
+checkbutton > check:checked,
+checkbutton > check:indeterminate {
+  background-color: $ACCENT_COLOR;
+  border-color: $ACCENT_COLOR;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+checkbutton > radio:checked {
+  background-color: $ACCENT_COLOR;
+  border-color: $ACCENT_COLOR;
+  box-shadow: none;
+  color: #ffffff;
+}
+
+/* Cutefish Slider: 4px track + signature 22x22 white circular handle with soft shadow */
+scale > trough {
+  background-image: none;
+  border: none;
+  border-radius: 9999px;
+  background-color: var(--cf-slider-track);
+  min-height: 4px;
+  min-width: 4px;
+}
+scale > trough > highlight {
+  background-image: none;
+  border: none;
+  border-radius: 9999px;
+  background-color: $ACCENT_COLOR;
+  min-height: 4px;
+  min-width: 4px;
+}
+scale > trough > slider {
+  background-image: none;
+  background-color: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 9999px;
+  min-width: 22px;
+  min-height: 22px;
+  margin: -9px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.22);
+}
+scale > trough > slider:active {
+  background-color: #fafafa;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+}
+
+/* Cutefish ProgressBar: 6px pill track in alternateBackground */
+progressbar > trough {
+  background-image: none;
+  border: none;
+  border-radius: 9999px;
+  background-color: var(--cf-alt-bg);
+  min-height: 6px;
+  min-width: 6px;
+}
+progressbar > trough > progress {
+  background-image: none;
+  border: none;
+  border-radius: 9999px;
+  background-color: $ACCENT_COLOR;
+  min-height: 6px;
+  min-width: 6px;
+}
+
+/* Cutefish SegmentedTab / WindowTabBar look for Notebook tabs */
+notebook > header {
+  background-color: var(--window-bg-color);
+  border: none;
+  padding: 3px;
+}
+notebook > header > tabs {
+  background-color: var(--cf-seg-track);
+  border-radius: 10px;
+  padding: 2px;
+}
+notebook > header > tabs > tab {
+  background-image: none;
+  background-color: transparent;
+  border-radius: 8px;
+  margin: 0;
+  padding: 5px 12px;
+  border: none;
+  box-shadow: none;
+}
+notebook > header > tabs > tab:checked {
+  background-color: var(--cf-tab-plate);
+  box-shadow: var(--cf-tab-shadow);
+}
+
+/* GTK4 popover.background is the transparent shadow wrapper; paint only contents + arrow */
+popover,
+popover.background,
+popover.background:backdrop {
+  background-color: transparent;
+  background-image: none;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+popover > contents,
+popover.background > contents {
+  background-image: none;
+  background-color: var(--popover-bg-color);
+  color: var(--window-fg-color);
+  border-radius: 12px;
+  border: 1px solid var(--cf-border);
+  padding: 5px;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.35);
+}
+popover > arrow,
+popover.background > arrow {
+  background-color: var(--popover-bg-color);
+  border: 1px solid var(--cf-border);
+}
+
+popover.menu modelbutton {
+  border-radius: 7px;
+  min-height: 26px;
+}
+popover.menu modelbutton:hover {
+  background-color: var(--cf-menu-hl);
+  color: #ffffff;
+}
+
+scrollbar > range > trough > slider {
+  border-radius: 9999px;
+  background-color: var(--cf-scroll-thumb);
+  min-width: 6px;
+  min-height: 6px;
+}
+scrollbar > range > trough > slider:hover,
+scrollbar > range > trough > slider:active {
+  background-color: var(--cf-scroll-drag);
+}
+
+/* Cutefish / WhiteSur traffic lights: keep button 32px tall for exact vertical
+   centering in headerbars, and paint the 14px circle on the child image so the
+   headerbar never stretches it into a pill. */
+windowcontrols {
+  border-spacing: 8px;
+  padding: 0 6px;
+  margin: 0;
+}
+
+windowcontrols.start {
+  padding-left: 10px;
+  padding-right: 6px;
+}
+
+windowcontrols.end {
+  padding-left: 6px;
+  padding-right: 10px;
+}
+
+windowcontrols > button,
+windowcontrols > button:hover,
+windowcontrols > button:active {
+  background: transparent;
+  background-image: none;
+  border: none;
+  box-shadow: none;
+  min-width: 14px;
+  min-height: 32px;
+  padding: 0;
+  margin: 0;
+}
+
+windowcontrols > button > image {
+  min-width: 14px;
+  min-height: 14px;
+  -gtk-icon-size: 1px;
+  padding: 0;
+  margin: 0;
+  border-radius: 9999px;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.14);
+  color: transparent;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 14px 14px;
+  transition: background-color 140ms ease;
+}
+
+windowcontrols > button.close > image { background-color: $close_bg; }
+windowcontrols > button.minimize > image { background-color: $min_bg; }
+windowcontrols > button.maximize > image { background-color: $max_bg; }
+
+windowcontrols > button.close:backdrop > image,
+windowcontrols > button.minimize:backdrop > image,
+windowcontrols > button.maximize:backdrop > image {
+  background-color: var(--cf-ctrl-inactive);
+  background-image: none;
+}
+
+windowcontrols:hover > button.close > image,
+windowcontrols > button.close:hover > image {
+  background-image: url("assets/close.png");
+}
+windowcontrols:hover > button.minimize > image,
+windowcontrols > button.minimize:hover > image {
+  background-image: url("assets/minimize.png");
+}
+windowcontrols:hover > button.maximize > image,
+windowcontrols > button.maximize:hover > image {
+  background-image: url("assets/maximize.png");
+}
+window.maximized windowcontrols:hover > button.maximize > image,
+window.maximized windowcontrols > button.maximize:hover > image {
+  background-image: url("assets/restore.png");
+}
+
+windowcontrols > button.minimize:hover > image { background-color: $min_hover; }
+windowcontrols > button.maximize:hover > image { background-color: $max_hover; }
+windowcontrols > button.close:hover > image { background-color: $close_hover; }
+windowcontrols > button.close:active > image { background-color: #be4855; }
+EOF
+}
+
+write_kdeglobals() {
+    local target="$1"
+    local accent_rgb
+    accent_rgb="$(hex_to_rgb "$ACCENT_COLOR")"
+
+    local scheme_name lnf_pkg win_bg win_alt win_fg view_bg view_alt btn_bg btn_alt hdr_bg inactive_fg visited_fg
+    local negative_fg="255,69,58"
+    local neutral_fg="254,160,66"
+    local positive_fg="53,191,86"
+    if [ "$DARK_MODE" -eq 1 ]; then
+        scheme_name="LirioDark"
+        lnf_pkg="org.kde.breezedark.desktop"
+        win_bg="28,28,29"
+        win_alt="44,44,45"
+        win_fg="255,255,255"
+        view_bg="44,44,45"
+        view_alt="60,60,61"
+        btn_bg="60,60,61"
+        btn_alt="72,72,74"
+        hdr_bg="36,36,38"
+        inactive_fg="136,136,136"
+        visited_fg="155,89,182"
+    else
+        scheme_name="LirioLight"
+        lnf_pkg="org.kde.breeze.desktop"
+        win_bg="245,246,250"
+        win_alt="232,235,239"
+        win_fg="50,50,56"
+        view_bg="255,255,255"
+        view_alt="242,244,245"
+        btn_bg="232,235,239"
+        btn_alt="221,225,231"
+        hdr_bg="238,240,245"
+        inactive_fg="100,100,110"
+        visited_fg="127,140,141"
+    fi
+
+    local small_size=$(( ${SYSTEM_FONT_SIZE%.*} > 6 ? ${SYSTEM_FONT_SIZE%.*} - 1 : ${SYSTEM_FONT_SIZE%.*} ))
+    local qt6_font="$SYSTEM_FONT,$SYSTEM_FONT_SIZE,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+    local qt6_small="$SYSTEM_FONT,$small_size,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+    local qt6_fixed="Noto Mono,$SYSTEM_FONT_SIZE,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+
+    inplace_write "$target" <<EOF
+[ColorEffects:Disabled]
+Color=$win_bg
+ColorAmount=0
+ColorEffect=0
+ContrastAmount=0.65
+ContrastEffect=1
+IntensityAmount=0.1
+IntensityEffect=2
+
+[ColorEffects:Inactive]
+ChangeSelectionColor=true
+Color=$win_bg
+ColorAmount=0.025
+ColorEffect=2
+ContrastAmount=0.1
+ContrastEffect=2
+Enable=false
+IntensityAmount=0
+IntensityEffect=0
+
+[Colors:Button]
+BackgroundAlternate=$btn_alt
+BackgroundNormal=$btn_bg
+DecorationFocus=$accent_rgb
+DecorationHover=$accent_rgb
+ForegroundActive=$accent_rgb
+ForegroundInactive=$inactive_fg
+ForegroundLink=$accent_rgb
+ForegroundNegative=$negative_fg
+ForegroundNeutral=$neutral_fg
+ForegroundNormal=$win_fg
+ForegroundPositive=$positive_fg
+ForegroundVisited=$visited_fg
+
+[Colors:Complementary]
+BackgroundAlternate=$win_alt
+BackgroundNormal=$hdr_bg
+DecorationFocus=$accent_rgb
+DecorationHover=$accent_rgb
+ForegroundActive=$accent_rgb
+ForegroundInactive=$inactive_fg
+ForegroundLink=$accent_rgb
+ForegroundNegative=$negative_fg
+ForegroundNeutral=$neutral_fg
+ForegroundNormal=$win_fg
+ForegroundPositive=$positive_fg
+ForegroundVisited=$visited_fg
+
+[Colors:Header]
+BackgroundAlternate=$hdr_bg
+BackgroundNormal=$hdr_bg
+DecorationFocus=$accent_rgb
+DecorationHover=$accent_rgb
+ForegroundActive=$accent_rgb
+ForegroundInactive=$inactive_fg
+ForegroundLink=$accent_rgb
+ForegroundNegative=$negative_fg
+ForegroundNeutral=$neutral_fg
+ForegroundNormal=$win_fg
+ForegroundPositive=$positive_fg
+ForegroundVisited=$visited_fg
+
+[Colors:Selection]
+BackgroundAlternate=$accent_rgb
+BackgroundNormal=$accent_rgb
+DecorationFocus=$accent_rgb
+DecorationHover=$accent_rgb
+ForegroundActive=255,255,255
+ForegroundInactive=220,220,225
+ForegroundLink=255,255,255
+ForegroundNegative=$negative_fg
+ForegroundNeutral=$neutral_fg
+ForegroundNormal=255,255,255
+ForegroundPositive=$positive_fg
+ForegroundVisited=$visited_fg
+
+[Colors:Tooltip]
+BackgroundAlternate=$view_alt
+BackgroundNormal=$view_bg
+DecorationFocus=$accent_rgb
+DecorationHover=$accent_rgb
+ForegroundActive=$accent_rgb
+ForegroundInactive=$inactive_fg
+ForegroundLink=$accent_rgb
+ForegroundNegative=$negative_fg
+ForegroundNeutral=$neutral_fg
+ForegroundNormal=$win_fg
+ForegroundPositive=$positive_fg
+ForegroundVisited=$visited_fg
+
+[Colors:View]
+BackgroundAlternate=$view_alt
+BackgroundNormal=$view_bg
+DecorationFocus=$accent_rgb
+DecorationHover=$accent_rgb
+ForegroundActive=$accent_rgb
+ForegroundInactive=$inactive_fg
+ForegroundLink=$accent_rgb
+ForegroundNegative=$negative_fg
+ForegroundNeutral=$neutral_fg
+ForegroundNormal=$win_fg
+ForegroundPositive=$positive_fg
+ForegroundVisited=$visited_fg
+
+[Colors:Window]
+BackgroundAlternate=$win_alt
+BackgroundNormal=$win_bg
+DecorationFocus=$accent_rgb
+DecorationHover=$accent_rgb
+ForegroundActive=$accent_rgb
+ForegroundInactive=$inactive_fg
+ForegroundLink=$accent_rgb
+ForegroundNegative=$negative_fg
+ForegroundNeutral=$neutral_fg
+ForegroundNormal=$win_fg
+ForegroundPositive=$positive_fg
+ForegroundVisited=$visited_fg
+
+[General]
+ColorScheme=$scheme_name
+Name=$scheme_name
+accentColor=$accent_rgb
+fixed=$qt6_fixed
+font=$qt6_font
+menuFont=$qt6_font
+smallestReadableFont=$qt6_small
+toolBarFont=$qt6_font
+
+[Icons]
+Theme=$ICON_THEME
+
+[KDE]
+LookAndFeelPackage=$lnf_pkg
+contrast=4
+widgetStyle=Breeze
+
+[WM]
+activeBackground=$hdr_bg
+activeBlend=$win_fg
+activeForeground=$win_fg
+inactiveBackground=$win_bg
+inactiveBlend=$inactive_fg
+inactiveForeground=$inactive_fg
+EOF
+}
+
+gvariant_quote() {
+    local s="$1"
+    s="${s//\\/\\\\}"
+    s="${s//\'/\\\'}"
+    printf "'%s'" "$s"
+}
+
+write_gsettings_keyfile() {
+    local target="$1"
+    local dir tmp
+    local gv_color_scheme gv_gtk_theme gv_icon_theme gv_font gv_layout
+
+    gv_color_scheme="$(gvariant_quote "$COLOR_SCHEME")"
+    gv_gtk_theme="$(gvariant_quote "$GTK_THEME")"
+    gv_icon_theme="$(gvariant_quote "$ICON_THEME")"
+    gv_font="$(gvariant_quote "$FONT_DESC")"
+    gv_layout="$(gvariant_quote "$BUTTON_LAYOUT")"
+
+    dir="$(dirname "$target")"
+    mkdir -p "$dir"
+
+    if [ ! -f "$target" ]; then
+        atomic_write "$target" <<EOF
+[org/gnome/desktop/interface]
+color-scheme=$gv_color_scheme
+gtk-theme=$gv_gtk_theme
+icon-theme=$gv_icon_theme
+font-name=$gv_font
+
+[org/gnome/desktop/wm/preferences]
+button-layout=$gv_layout
+EOF
+        return 0
+    fi
+
+    tmp="$(mktemp "$dir/.lirio-theme-sync.XXXXXX")"
+    awk \
+        -v cs="$gv_color_scheme" \
+        -v theme="$gv_gtk_theme" \
+        -v icon="$gv_icon_theme" \
+        -v font="$gv_font" \
+        -v layout="$gv_layout" \
+        '
+        function flush_sect() {
+            if (sect == "org/gnome/desktop/interface") {
+                if (!seen_cs) print "color-scheme=" cs
+                if (!seen_theme) print "gtk-theme=" theme
+                if (!seen_icon) print "icon-theme=" icon
+                if (!seen_font) print "font-name=" font
+            } else if (sect == "org/gnome/desktop/wm/preferences") {
+                if (!seen_layout) print "button-layout=" layout
+            }
+        }
+        /^[[:space:]]*\[/ {
+            flush_sect()
+            sect = $0
+            gsub(/^[[:space:]]*\[|\][[:space:]]*$/, "", sect)
+            if (sect == "org/gnome/desktop/interface") has_iface = 1
+            if (sect == "org/gnome/desktop/wm/preferences") has_wm = 1
+            print
+            next
+        }
+        {
+            if (sect == "org/gnome/desktop/interface") {
+                if ($0 ~ /^[[:space:]]*color-scheme[[:space:]]*=/) {
+                    if (!seen_cs) print "color-scheme=" cs
+                    seen_cs = 1
+                    next
+                }
+                if ($0 ~ /^[[:space:]]*gtk-theme[[:space:]]*=/) {
+                    if (!seen_theme) print "gtk-theme=" theme
+                    seen_theme = 1
+                    next
+                }
+                if ($0 ~ /^[[:space:]]*icon-theme[[:space:]]*=/) {
+                    if (!seen_icon) print "icon-theme=" icon
+                    seen_icon = 1
+                    next
+                }
+                if ($0 ~ /^[[:space:]]*font-name[[:space:]]*=/) {
+                    if (!seen_font) print "font-name=" font
+                    seen_font = 1
+                    next
+                }
+            } else if (sect == "org/gnome/desktop/wm/preferences") {
+                if ($0 ~ /^[[:space:]]*button-layout[[:space:]]*=/) {
+                    if (!seen_layout) print "button-layout=" layout
+                    seen_layout = 1
+                    next
+                }
+            }
+            print
+        }
+        END {
+            flush_sect()
+            if (!has_iface) {
+                print ""
+                print "[org/gnome/desktop/interface]"
+                print "color-scheme=" cs
+                print "gtk-theme=" theme
+                print "icon-theme=" icon
+                print "font-name=" font
+            }
+            if (!has_wm) {
+                print ""
+                print "[org/gnome/desktop/wm/preferences]"
+                print "button-layout=" layout
+            }
+        }
+        ' "$target" > "$tmp"
+    chmod 644 "$tmp"
+    if files_equal "$tmp" "$target"; then
+        rm -f "$tmp"
+    else
+        mv -f "$tmp" "$target"
+    fi
+}
+
+write_qt_color_scheme() {
+    local target="$1"
+    local acc="${ACCENT_COLOR#\#}"
+    local active_colors disabled_colors inactive_colors
+
+    if [ "$DARK_MODE" -eq 1 ]; then
+        active_colors="#ffffffff, #ff3c3c3d, #ff48484a, #ff424244, #ff141415, #ff262627, #ffffffff, #ffffffff, #ffffffff, #ff2c2c2d, #ff1c1c1d, #ff000000, #ff${acc}, #ffffffff, #ff${acc}, #ff8266ff, #ff2c2c2d, #ff1c1c1d, #ff2c2c2d, #ffffffff, #80ffffff"
+        disabled_colors="#ff888888, #ff2c2c2d, #ff383839, #ff323233, #ff141415, #ff1c1c1d, #ff888888, #ffaaaaaa, #ff888888, #ff222223, #ff1c1c1d, #ff000000, #ff3c3c3d, #ff888888, #ff888888, #ff888888, #ff262627, #ff1c1c1d, #ff2c2c2d, #ff888888, #60888888"
+        inactive_colors="#ffe5e5e7, #ff3c3c3d, #ff48484a, #ff424244, #ff141415, #ff262627, #ffe5e5e7, #ffffffff, #ffe5e5e7, #ff2c2c2d, #ff1c1c1d, #ff000000, #cc${acc}, #ffffffff, #ff${acc}, #ff8266ff, #ff2c2c2d, #ff1c1c1d, #ff2c2c2d, #ffe5e5e7, #80ffffff"
+    else
+        active_colors="#ff323238, #ffe8ebef, #ffffffff, #fff5f6fa, #ffb8bcc4, #ffd2d6de, #ff323238, #ffffffff, #ff323238, #ffffffff, #fff5f6fa, #ff000000, #ff${acc}, #ffffffff, #ff${acc}, #ff8266ff, #fff0f2f6, #fff5f6fa, #ffffffff, #ff323238, #80323238"
+        disabled_colors="#ff64646e, #ffe6e9ee, #fff5f6fa, #ffedeff4, #ffc8ccd4, #ffdcdfe6, #ff64646e, #ffffffff, #ff64646e, #fff5f6fa, #fff5f6fa, #ff000000, #ffd2d6de, #ff64646e, #ff64646e, #ff64646e, #ffedeff4, #fff5f6fa, #fff5f6fa, #ff64646e, #6064646e"
+        inactive_colors="#ff323238, #ffe8ebef, #ffffffff, #fff5f6fa, #ffb8bcc4, #ffd2d6de, #ff323238, #ffffffff, #ff323238, #ffffffff, #fff5f6fa, #ff000000, #cc${acc}, #ffffffff, #ff${acc}, #ff8266ff, #fff0f2f6, #fff5f6fa, #ffffffff, #ff323238, #80323238"
+    fi
+
+    atomic_write "$target" <<EOF
+[ColorScheme]
+active_colors=$active_colors
+disabled_colors=$disabled_colors
+inactive_colors=$inactive_colors
+EOF
+}
+
+write_qt_assets() {
+    local asset_dir="$1"
+    local stamp="${DARK_MODE}"
+    if [ -f "$asset_dir/.stamp" ] && [ "$(cat "$asset_dir/.stamp" 2>/dev/null)" = "$stamp" ] \
+       && [ -f "$asset_dir/check.png" ] && [ -f "$asset_dir/chevron-down.png" ]; then
+        return 0
+    fi
+    local chev_down chev_up
+
+    if [ "$DARK_MODE" -eq 1 ]; then
+        chev_down="iVBORw0KGgoAAAANSUhEUgAAAA4AAAAOCAYAAAAfSC3RAAAAT0lEQVR42mP4//8/AzmYYWhqZATiYiBmwqKQCSrHiE1jxH8I2IammQkq9h+qBqtTJ6FpRtY0iZAfkTVj1YQvcGCasWoiFKoToXg4JQCSMAATH1xBZ8UB2wAAAABJRU5ErkJggg=="
+        chev_up="iVBORw0KGgoAAAANSUhEUgAAAA4AAAAOCAYAAAAfSC3RAAAASUlEQVR42mP4//8/AzmYYXhonAjFJGmc9B8BJhGrEaZpGxRj1YxPExMUY9WMrCkCTRNMHFlzBDaNjEBcjKYJWXMxVM1wSgB4MQCl9lxBKRQkCAAAAABJRU5ErkJggg=="
+    else
+        chev_down="iVBORw0KGgoAAAANSUhEUgAAAA4AAAAOCAYAAAAfSC3RAAAAUElEQVR42mMwMrJgIAczDE2NjEBcDMRMWBQyQeUYsWmMAOL/QLwNTTMTVOw/VA1Wp05C04ysaRIhPyJrxqoJX+DANGPVRChUJ0LxcEoAJGEAQsGJ379R/6wAAAAASUVORK5CYII="
+        chev_up="iVBORw0KGgoAAAANSUhEUgAAAA4AAAAOCAYAAAAfSC3RAAAASklEQVR42mMwMrJgIAczDA+NE6GYJI2TgPg/FE8iViNM0zYoxqoZnyYmKMaqGVlTBJommDiy5ghsGhmBuBhNE7LmYqia4ZQA8GIA1ZiJ38gFVXwAAAAASUVORK5CYII="
+    fi
+
+    write_b64_file "$asset_dir/check.png" "iVBORw0KGgoAAAANSUhEUgAAAA4AAAAOCAYAAAAfSC3RAAAAb0lEQVR42mP4//8/AzmYgR4a2YFYglSNYkB8FYh/wzQTq3H/fwi4CbWZKI0roZreA7EBNqdugGJkscn/EcANW+CwAvF3qIK1ULFaJE0x+ELVE0nhMiR2ETHREfAfFXSQEo9hUE3zyEkAnIMiyaFgAL0oZjlsUvAgAAAAAElFTkSuQmCC"
+    write_b64_file "$asset_dir/indeterminate.png" "iVBORw0KGgoAAAANSUhEUgAAAA4AAAAOCAYAAAAfSC3RAAAAJklEQVR42mP4//8/AzmYYQRq5CWAsWrc8J8w2EBVjWQ7dTQBoGEAhhRdU6ndA3gAAAAASUVORK5CYII="
+    write_b64_file "$asset_dir/radio.png" "iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAYAAABWzo5XAAAASUlEQVR42mP4//8/AzUww6hBFBlkDMQbgPgbFG+AipFkkDFUMzr4hsswXAZt+I8bbCDFoG94DPo2IAZRzWtUC2yqRf9oXqOBQQCeuPrimJREWAAAAABJRU5ErkJggg=="
+    write_b64_file "$asset_dir/chevron-down.png" "$chev_down"
+    write_b64_file "$asset_dir/chevron-up.png" "$chev_up"
+    printf '%s\n' "$stamp" > "$asset_dir/.stamp"
+}
+
+write_qt_qss() {
+    local target="$1"
+    local asset_dir="$2"
+    local win_bg win_fg disabled_fg second_bg alt_bg btn_bg btn_hover btn_pressed
+    local border_col subtle_border toggle_border toggle_border_solid tab_track tab_plate
+    local slider_track scroll_thumb scroll_drag menu_hl popup_border popup_sep accent_rgb
+
+    accent_rgb="$(hex_to_rgb "$ACCENT_COLOR")"
+
+    if [ "$DARK_MODE" -eq 1 ]; then
+        win_bg="#1c1c1d"
+        win_fg="#ffffff"
+        disabled_fg="#888888"
+        second_bg="#2c2c2d"
+        alt_bg="#3c3c3d"
+        btn_bg="#3c3c3d"
+        btn_hover="#48484a"
+        btn_pressed="#424244"
+        border_col="rgba(255, 255, 255, 0.12)"
+        subtle_border="rgba(255, 255, 255, 0.08)"
+        popup_border="#3f3f44"
+        popup_sep="#38383c"
+        toggle_border="rgba(255, 255, 255, 0.28)"
+        toggle_border_solid="#676769"
+        tab_track="rgba(255, 255, 255, 0.06)"
+        tab_plate="#58585a"
+        slider_track="rgba(255, 255, 255, 0.30)"
+        scroll_thumb="#8e8e8e"
+        scroll_drag="#777777"
+        menu_hl="rgba($accent_rgb, 0.82)"
+    else
+        win_bg="#f5f6fa"
+        win_fg="#323238"
+        disabled_fg="#64646e"
+        second_bg="#ffffff"
+        alt_bg="#e8ebef"
+        btn_bg="#e8ebef"
+        btn_hover="#dde1e7"
+        btn_pressed="#cfd4dc"
+        border_col="rgba(50, 50, 56, 0.12)"
+        subtle_border="rgba(50, 50, 56, 0.08)"
+        popup_border="#d2d6de"
+        popup_sep="#e4e7ee"
+        toggle_border="rgba(50, 50, 56, 0.20)"
+        toggle_border_solid="#c4c6cc"
+        tab_track="rgba(0, 0, 0, 0.04)"
+        tab_plate="#ffffff"
+        slider_track="rgba(0, 0, 0, 0.10)"
+        scroll_thumb="#999999"
+        scroll_drag="#808080"
+        menu_hl="rgba($accent_rgb, 0.90)"
+    fi
+
+    atomic_write "$target" <<EOF
+/* Managed by lirio-theme-sync — Bromélia / Cutefish Qt5/Qt6 bridge */
+QMainWindow, QDialog {
+    background-color: $win_bg;
+    color: $win_fg;
+}
+QWidget:disabled {
+    color: $disabled_fg;
+}
+
+QLabel, QCheckBox, QRadioButton {
+    background-color: transparent;
+    color: $win_fg;
+}
+QLabel:disabled, QCheckBox:disabled, QRadioButton:disabled {
+    color: $disabled_fg;
+}
+
+QAbstractScrollArea > QWidget {
+    background-color: transparent;
+}
+
+QMenuBar {
+    background-color: $win_bg;
+    color: $win_fg;
+    border-bottom: 1px solid $subtle_border;
+    spacing: 2px;
+    padding: 3px 6px;
+}
+QMenuBar::item {
+    background: transparent;
+    padding: 4px 10px;
+    border-radius: 7px;
+}
+QMenuBar::item:selected, QMenuBar::item:pressed {
+    background-color: $btn_hover;
+}
+
+QToolBar {
+    background-color: $win_bg;
+    border: none;
+    border-bottom: 1px solid $subtle_border;
+    spacing: 6px;
+    padding: 4px 8px;
+}
+QStatusBar {
+    background-color: $win_bg;
+    color: $win_fg;
+    border-top: 1px solid $subtle_border;
+}
+
+/* Cutefish Button: 10px radius, borderless alternateBackground fill, 32px tall */
+QPushButton {
+    background-color: $btn_bg;
+    color: $win_fg;
+    border: none;
+    border-radius: 10px;
+    padding: 6px 14px;
+    min-height: 20px;
+}
+QPushButton:hover {
+    background-color: $btn_hover;
+}
+QPushButton:pressed {
+    background-color: $btn_pressed;
+}
+QPushButton:checked {
+    background-color: $ACCENT_COLOR;
+    color: #ffffff;
+}
+QPushButton:disabled {
+    background-color: $second_bg;
+    color: $disabled_fg;
+}
+QPushButton:default {
+    background-color: $ACCENT_COLOR;
+    color: #ffffff;
+}
+QPushButton:default:hover {
+    background-color: $menu_hl;
+}
+
+QToolButton {
+    background-color: transparent;
+    color: $win_fg;
+    border: none;
+    border-radius: 8px;
+    padding: 5px 10px;
+}
+QToolButton:hover {
+    background-color: $btn_hover;
+}
+QToolButton:pressed, QToolButton:checked {
+    background-color: $btn_pressed;
+}
+
+QHeaderView::section {
+    background-color: $second_bg;
+    color: $win_fg;
+    border: none;
+    border-bottom: 1px solid $subtle_border;
+    padding: 6px 10px;
+}
+
+/* Cutefish TextField & ComboBox: 8px radius, borderless alternateBackground fill */
+QLineEdit, QTextEdit, QPlainTextEdit, QSpinBox, QDoubleSpinBox, QComboBox {
+    background-color: $alt_bg;
+    color: $win_fg;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 5px 10px;
+    min-height: 22px;
+    selection-background-color: $ACCENT_COLOR;
+    selection-color: #ffffff;
+}
+QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus {
+    border: 1px solid $ACCENT_COLOR;
+}
+QLineEdit:disabled, QComboBox:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled {
+    background-color: $second_bg;
+    color: $disabled_fg;
+}
+QComboBox::drop-down {
+    border: none;
+    subcontrol-origin: padding;
+    subcontrol-position: top right;
+    width: 26px;
+}
+QComboBox::down-arrow {
+    image: url($asset_dir/chevron-down.png);
+    width: 14px;
+    height: 14px;
+}
+QSpinBox::up-button, QDoubleSpinBox::up-button,
+QSpinBox::down-button, QDoubleSpinBox::down-button {
+    background: transparent;
+    border: none;
+    width: 20px;
+}
+QSpinBox::up-arrow, QDoubleSpinBox::up-arrow {
+    image: url($asset_dir/chevron-up.png);
+    width: 12px;
+    height: 12px;
+}
+QSpinBox::down-arrow, QDoubleSpinBox::down-arrow {
+    image: url($asset_dir/chevron-down.png);
+    width: 12px;
+    height: 12px;
+}
+
+/* Cutefish CheckBox (20x20, r=6) & RadioButton (smooth antialiased radial gradient) */
+QCheckBox, QRadioButton {
+    spacing: 8px;
+}
+QCheckBox::indicator {
+    width: 18px;
+    height: 18px;
+    border: 1px solid $toggle_border;
+    border-radius: 6px;
+    background-color: $second_bg;
+}
+QCheckBox::indicator:checked {
+    background-color: $ACCENT_COLOR;
+    border-color: $ACCENT_COLOR;
+    image: url($asset_dir/check.png);
+}
+QCheckBox::indicator:indeterminate {
+    background-color: $ACCENT_COLOR;
+    border-color: $ACCENT_COLOR;
+    image: url($asset_dir/indeterminate.png);
+}
+QRadioButton::indicator {
+    width: 20px;
+    height: 20px;
+    border: none;
+    border-radius: 0px;
+    background-color: qradialgradient(
+        cx:0.5, cy:0.5, radius:0.5, fx:0.5, fy:0.5,
+        stop:0.00 $second_bg,
+        stop:0.78 $second_bg,
+        stop:0.84 $toggle_border_solid,
+        stop:0.93 $toggle_border_solid,
+        stop:1.00 transparent
+    );
+}
+QRadioButton::indicator:checked {
+    width: 20px;
+    height: 20px;
+    border: none;
+    border-radius: 0px;
+    background-color: qradialgradient(
+        cx:0.5, cy:0.5, radius:0.5, fx:0.5, fy:0.5,
+        stop:0.00 #ffffff,
+        stop:0.35 #ffffff,
+        stop:0.43 $ACCENT_COLOR,
+        stop:0.92 $ACCENT_COLOR,
+        stop:1.00 transparent
+    );
+}
+
+/* Cutefish Slider: 4px track + signature 22x22 smooth antialiased white circle handle */
+QSlider::groove:horizontal {
+    height: 4px;
+    border-radius: 2px;
+    background-color: $slider_track;
+}
+QSlider::sub-page:horizontal {
+    height: 4px;
+    border-radius: 2px;
+    background-color: $ACCENT_COLOR;
+}
+QSlider::handle:horizontal {
+    width: 22px;
+    height: 22px;
+    margin: -9px 0;
+    border: none;
+    border-radius: 0px;
+    background-color: qradialgradient(
+        cx:0.5, cy:0.5, radius:0.5, fx:0.5, fy:0.5,
+        stop:0.00 #ffffff,
+        stop:0.84 #ffffff,
+        stop:0.91 rgba(0, 0, 0, 0.16),
+        stop:1.00 transparent
+    );
+}
+QSlider::groove:vertical {
+    width: 4px;
+    border-radius: 2px;
+    background-color: $slider_track;
+}
+QSlider::add-page:vertical {
+    width: 4px;
+    border-radius: 2px;
+    background-color: $ACCENT_COLOR;
+}
+QSlider::handle:vertical {
+    width: 22px;
+    height: 22px;
+    margin: 0 -9px;
+    border: none;
+    border-radius: 0px;
+    background-color: qradialgradient(
+        cx:0.5, cy:0.5, radius:0.5, fx:0.5, fy:0.5,
+        stop:0.00 #ffffff,
+        stop:0.84 #ffffff,
+        stop:0.91 rgba(0, 0, 0, 0.16),
+        stop:1.00 transparent
+    );
+}
+
+/* Cutefish ProgressBar: 6px pill track */
+QProgressBar {
+    border: none;
+    border-radius: 3px;
+    background-color: $alt_bg;
+    text-align: center;
+    min-height: 6px;
+    max-height: 10px;
+}
+QProgressBar::chunk {
+    border-radius: 3px;
+    background-color: $ACCENT_COLOR;
+}
+
+/* Cutefish SegmentedTab look for QTabWidget: transparent pane avoids nested dark square */
+QTabWidget::pane {
+    background-color: transparent;
+    border: none;
+    top: 4px;
+    padding: 4px 0 0 0;
+}
+QTabWidget::tab-bar {
+    alignment: left;
+}
+QTabBar {
+    background-color: $tab_track;
+    border-radius: 10px;
+}
+QTabBar::tab {
+    background-color: transparent;
+    color: $win_fg;
+    padding: 6px 14px;
+    border-radius: 8px;
+    margin: 2px;
+}
+QTabBar::tab:selected {
+    background-color: $tab_plate;
+}
+QTabBar::tab:hover:!selected {
+    background-color: $btn_hover;
+}
+
+/* Cutefish Menu */
+QMenu {
+    background-color: $second_bg;
+    color: $win_fg;
+    border: 1px solid $popup_border;
+    border-radius: 0px;
+    padding: 5px;
+}
+QMenu::icon {
+    padding-left: 8px;
+}
+QMenu::item {
+    background-color: transparent;
+    color: $win_fg;
+    padding: 6px 24px 6px 14px;
+    border-radius: 7px;
+}
+QMenu::item:selected {
+    background-color: $ACCENT_COLOR;
+    color: #ffffff;
+}
+QMenu::separator {
+    height: 1px;
+    background-color: $popup_sep;
+    margin: 4px 8px;
+}
+
+/* Cutefish ScrollBar */
+QScrollBar:vertical, QScrollBar:horizontal {
+    background: transparent;
+    border: none;
+    margin: 2px;
+}
+QScrollBar:vertical { width: 7px; }
+QScrollBar:horizontal { height: 7px; }
+QScrollBar::handle:vertical, QScrollBar::handle:horizontal {
+    background-color: $scroll_thumb;
+    border-radius: 3px;
+    min-height: 24px;
+    min-width: 24px;
+}
+QScrollBar::handle:vertical:hover, QScrollBar::handle:horizontal:hover,
+QScrollBar::handle:vertical:pressed, QScrollBar::handle:horizontal:pressed {
+    background-color: $scroll_drag;
+}
+QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::sub-page {
+    background: none;
+    border: none;
+}
+
+QListView, QTreeView, QTableView {
+    background-color: $second_bg;
+    border: 1px solid $subtle_border;
+    border-radius: 10px;
+    outline: none;
+    selection-background-color: $menu_hl;
+    selection-color: #ffffff;
+}
+QListView::item, QTreeView::item {
+    border-radius: 7px;
+    padding: 4px 8px;
+}
+QListView::item:selected, QTreeView::item:selected {
+    background-color: $menu_hl;
+    color: #ffffff;
+}
+
+QComboBoxPrivateContainer {
+    background-color: $second_bg;
+    border: 1px solid $popup_border;
+    border-radius: 0px;
+}
+QComboBox QAbstractItemView {
+    background-color: $second_bg;
+    color: $win_fg;
+    border: none;
+    border-radius: 0px;
+    padding: 4px;
+    outline: none;
+    selection-background-color: $ACCENT_COLOR;
+    selection-color: #ffffff;
+}
+QComboBox QAbstractItemView::item {
+    border-radius: 6px;
+    padding: 5px 10px;
+    min-height: 22px;
+}
+QComboBox QAbstractItemView::item:selected {
+    background-color: $ACCENT_COLOR;
+    color: #ffffff;
+}
+
+QGroupBox {
+    background-color: $second_bg;
+    border: 1px solid $subtle_border;
+    border-radius: 12px;
+    margin-top: 16px;
+    padding: 12px 10px 10px 10px;
+}
+QGroupBox::title {
+    subcontrol-origin: margin;
+    left: 12px;
+    padding: 0 6px;
+    background-color: transparent;
+}
+
+QToolTip {
+    background-color: $second_bg;
+    color: $win_fg;
+    border: 1px solid $popup_border;
+    border-radius: 0px;
+    padding: 5px 10px;
+}
+EOF
+}
+
+write_qtct_conf() {
+    local target="$1"
+    local scheme_path="$2"
+    local qss_path="$3"
+    local dir tmp
+
+    dir="$(dirname "$target")"
+    mkdir -p "$dir"
+
+    if [ ! -f "$target" ]; then
+        atomic_write "$target" <<EOF
+[Appearance]
+color_scheme_path=$scheme_path
+custom_palette=true
+icon_theme=$ICON_THEME
+style=Fusion
+
+[Interface]
+stylesheets=$qss_path
+EOF
+        return 0
+    fi
+
+    tmp="$(mktemp "$dir/.lirio-theme-sync.XXXXXX")"
+    awk \
+        -v scheme="$scheme_path" \
+        -v icon="$ICON_THEME" \
+        -v qss="$qss_path" \
+        '
+        function flush_sect() {
+            if (sect == "Appearance") {
+                if (!seen_scheme) print "color_scheme_path=" scheme
+                if (!seen_palette) print "custom_palette=true"
+                if (!seen_icon) print "icon_theme=" icon
+                if (!seen_style) print "style=Fusion"
+            } else if (sect == "Interface") {
+                if (!seen_qss) print "stylesheets=" qss
+            }
+        }
+        /^[[:space:]]*\[/ {
+            flush_sect()
+            sect = $0
+            gsub(/^[[:space:]]*\[|\][[:space:]]*$/, "", sect)
+            if (sect == "Appearance") has_app = 1
+            if (sect == "Interface") has_iface = 1
+            print
+            next
+        }
+        {
+            if (sect == "Appearance") {
+                if ($0 ~ /^[[:space:]]*color_scheme_path[[:space:]]*=/) {
+                    if (!seen_scheme) print "color_scheme_path=" scheme
+                    seen_scheme = 1
+                    next
+                }
+                if ($0 ~ /^[[:space:]]*custom_palette[[:space:]]*=/) {
+                    if (!seen_palette) print "custom_palette=true"
+                    seen_palette = 1
+                    next
+                }
+                if ($0 ~ /^[[:space:]]*icon_theme[[:space:]]*=/) {
+                    if (!seen_icon) print "icon_theme=" icon
+                    seen_icon = 1
+                    next
+                }
+                if ($0 ~ /^[[:space:]]*style[[:space:]]*=/) {
+                    if (!seen_style) print "style=Fusion"
+                    seen_style = 1
+                    next
+                }
+            }
+            if (sect == "Interface") {
+                if ($0 ~ /^[[:space:]]*stylesheets[[:space:]]*=/) {
+                    if (!seen_qss) print "stylesheets=" qss
+                    seen_qss = 1
+                    next
+                }
+            }
+            print
+        }
+        END {
+            flush_sect()
+            if (!has_app) {
+                print ""
+                print "[Appearance]"
+                print "color_scheme_path=" scheme
+                print "custom_palette=true"
+                print "icon_theme=" icon
+                print "style=Fusion"
+            }
+            if (!has_iface) {
+                print ""
+                print "[Interface]"
+                print "stylesheets=" qss
+            }
+        }
+        ' "$target" > "$tmp"
+    chmod 644 "$tmp"
+    if files_equal "$tmp" "$target"; then
+        rm -f "$tmp"
+    else
+        mv -f "$tmp" "$target"
+    fi
+}
+
+notify_kde_theme_change() {
+    [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ] || return 0
+    command -v dbus-send >/dev/null 2>&1 || return 0
+    # 0=PaletteChanged, 4=IconChanged, 1=FontChanged
+    # Do not send 2=StyleChanged on color toggles: KDE Plasma only sends
+    # PaletteChanged, and StyleChanged strips custom QProxyStyle wrappers
+    # (such as PrismLauncher's HintOverrideProxyStyle).
+    local code
+    for code in 0 4 1; do
+        dbus-send --session --type=method_call \
+            --dest=org.kde.KGlobalSettings /KGlobalSettings \
+            org.kde.KGlobalSettings.triggerChange "int32:$code" "int32:0" >/dev/null 2>&1 \
+        || dbus-send --session --type=signal \
+            /KGlobalSettings org.kde.KGlobalSettings.notifyChange "int32:$code" "int32:0" >/dev/null 2>&1 \
+        || true
+    done
+}
+
+sync_config_root() {
+    local cfg_root="$1"
+
+    # Write kdeglobals first so Qt/KDE Flatpaks can be notified immediately.
+    write_kdeglobals "$cfg_root/kdeglobals"
+    notify_kde_theme_change
+
+    write_gtk_settings_ini "$cfg_root/gtk-3.0/settings.ini"
+    write_gtk_settings_ini "$cfg_root/gtk-4.0/settings.ini"
+    write_gtk_assets "$cfg_root/gtk-3.0/assets"
+    write_gtk_assets "$cfg_root/gtk-4.0/assets"
+    write_gtk3_css "$cfg_root/gtk-3.0/gtk.css"
+    write_gtk4_css "$cfg_root/gtk-4.0/gtk.css"
+    write_gsettings_keyfile "$cfg_root/glib-2.0/settings/keyfile"
+
+    write_qt_color_scheme "$cfg_root/qt5ct/colors/lirio.conf"
+    write_qt_color_scheme "$cfg_root/qt6ct/colors/lirio.conf"
+    write_qt_assets "$cfg_root/qt5ct/qss/assets"
+    write_qt_assets "$cfg_root/qt6ct/qss/assets"
+    write_qt_qss "$cfg_root/qt5ct/qss/bromelia.qss" "$cfg_root/qt5ct/qss/assets"
+    write_qt_qss "$cfg_root/qt6ct/qss/bromelia.qss" "$cfg_root/qt6ct/qss/assets"
+    write_qtct_conf "$cfg_root/qt5ct/qt5ct.conf" "$cfg_root/qt5ct/colors/lirio.conf" "$cfg_root/qt5ct/qss/bromelia.qss"
+    write_qtct_conf "$cfg_root/qt6ct/qt6ct.conf" "$cfg_root/qt6ct/colors/lirio.conf" "$cfg_root/qt6ct/qss/bromelia.qss"
+}
+
+sync_once() {
+    local conf_file=""
+    local primary_cfg home_cfg=""
+    local norm_primary norm_home
+
+    conf_file="$(find_theme_conf || true)"
+    read_theme_conf "$conf_file"
+
+    ICON_THEME="${CUSTOM_ICON_THEME:-Cutefish}"
+    if [ "$DARK_MODE" -eq 1 ]; then
+        COLOR_SCHEME="prefer-dark"
+        GTK_THEME="Adwaita-dark"
+    else
+        COLOR_SCHEME="default"
+        GTK_THEME="Adwaita"
+    fi
+    FONT_DESC="$SYSTEM_FONT $SYSTEM_FONT_SIZE"
+
+    local home_dir="${HOME:-}"
+    if [ -z "$home_dir" ]; then
+        home_dir="$(getent passwd "$(id -u)" 2>/dev/null | cut -d: -f6 || true)"
+    fi
+
+    primary_cfg="${XDG_CONFIG_HOME:-${home_dir}/.config}"
+    primary_cfg="${primary_cfg%/}"
+    sync_config_root "$primary_cfg"
+
+    if [ -n "$home_dir" ]; then
+        home_cfg="${home_dir%/}/.config"
+        norm_primary="$(normalize_path "$primary_cfg")"
+        norm_home="$(normalize_path "$home_cfg")"
+        if [ "$norm_home" != "$norm_primary" ]; then
+            if { [ -d "$home_cfg" ] && [ -w "$home_cfg" ]; } ||
+               { [ ! -e "$home_cfg" ] && [ -d "$home_dir" ] && [ -w "$home_dir" ]; }; then
+                sync_config_root "$home_cfg"
+            fi
+        fi
+    fi
+}
+
+conf_mtime() {
+    local conf_file=""
+    conf_file="$(find_theme_conf || true)"
+    if [ -n "$conf_file" ]; then
+        stat -c '%Y:%n' "$conf_file" 2>/dev/null || echo "0"
+    else
+        echo "none"
+    fi
+}
+
+watch_loop() {
+    local last_state current_state line rc
+    sync_once
+    last_state="$(conf_mtime)"
+
+    if command -v dbus-monitor >/dev/null 2>&1 && [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+        while true; do
+            while true; do
+                rc=0
+                IFS= read -r -t 2 line || rc=$?
+                if [ "$rc" -eq 0 ]; then
+                    if [[ "$line" == signal\ * ]]; then
+                        # Drain any burst of queued signals from the same toggle.
+                        while IFS= read -r -t 0.04 _drain; do :; done
+                        sync_once
+                        last_state="$(conf_mtime)"
+                    fi
+                elif [ "$rc" -gt 128 ]; then
+                    current_state="$(conf_mtime)"
+                    if [ "$current_state" != "$last_state" ]; then
+                        sync_once
+                        last_state="$current_state"
+                    fi
+                else
+                    break
+                fi
+            done < <(dbus-monitor --session "type='signal',interface='org.cutefish.Services.Appearance'" 2>/dev/null)
+
+            # D-Bus monitor disconnected or unavailable; poll mtime until bus/file changes
+            sleep 2
+            current_state="$(conf_mtime)"
+            if [ "$current_state" != "$last_state" ]; then
+                sync_once
+                last_state="$current_state"
+            fi
+        done
+    fi
+
+    while true; do
+        sleep 2
+        current_state="$(conf_mtime)"
+        if [ "$current_state" != "$last_state" ]; then
+            sync_once
+            last_state="$current_state"
+        fi
+    done
+}
+
+case "${1:---once}" in
+    --once)
+        sync_once
+        ;;
+    --watch)
+        watch_loop
+        ;;
+    *)
+        echo "Usage: $0 [--once|--watch]" >&2
+        exit 2
+        ;;
+esac

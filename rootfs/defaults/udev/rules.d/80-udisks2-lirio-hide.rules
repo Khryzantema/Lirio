@@ -1,0 +1,5 @@
+# Oculta partições internas do Lírio Linux (slots A/B/C e imagens EROFS do
+# sistema/seed) no udisks2 para que não apareçam como discos não montados no
+# Gerenciador de Arquivos.
+ENV{ID_FS_TYPE}=="erofs", ENV{UDISKS_IGNORE}="1"
+ENV{ID_PART_ENTRY_NAME}=="SYSTEM_A|SYSTEM_B|SYSTEM_C", ENV{UDISKS_IGNORE}="1"

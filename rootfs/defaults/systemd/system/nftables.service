@@ -1,0 +1,16 @@
+[Unit]
+Description=Lírio Linux Desktop Firewall (nftables)
+Documentation=man:nft(8)
+Wants=network-pre.target
+Before=network-pre.target
+ConditionPathExists=/etc/nftables.conf
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/System/bin/nft -f /etc/nftables.conf
+ExecReload=/System/bin/nft -f /etc/nftables.conf
+ExecStop=/System/bin/nft flush ruleset
+
+[Install]
+WantedBy=sysinit.target

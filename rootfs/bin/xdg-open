@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Lightweight xdg-open wrapper delegating to GLib's gio open.
+if [ $# -eq 0 ]; then
+    echo "Usage: xdg-open { file | URL }" >&2
+    exit 1
+fi
+exec /System/Binaries/gio open "$@"

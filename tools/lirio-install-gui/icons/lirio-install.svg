@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <!-- Soft Cutefish / macOS squircle drop shadow -->
+    <filter id="tileShadow" x="-14%" y="-10%" width="128%" height="130%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="#0A1B33" flood-opacity="0.18"/>
+    </filter>
+    <!-- Soft shadow for the HDD and arrow -->
+    <filter id="elemShadow" x="-18%" y="-16%" width="136%" height="142%">
+      <feDropShadow dx="0" dy="1.8" stdDeviation="1.6" flood-color="#07224A" flood-opacity="0.22"/>
+    </filter>
+    <!-- Clean white Cutefish application plate gradient -->
+    <linearGradient id="bgGrad" x1="32" y1="60" x2="32" y2="4" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F1EFEB"/>
+      <stop offset="100%" stop-color="#FDFDFC"/>
+    </linearGradient>
+    <!-- Vibrant Cutefish blue download arrow -->
+    <linearGradient id="arrowGrad" x1="32" y1="11" x2="32" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3BB3FF"/>
+      <stop offset="55%" stop-color="#1B8AFF"/>
+      <stop offset="100%" stop-color="#0E63E0"/>
+    </linearGradient>
+    <!-- Aluminum HDD top deck -->
+    <linearGradient id="hddTop" x1="32" y1="33" x2="32" y2="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EEF2F7"/>
+      <stop offset="100%" stop-color="#CED6E0"/>
+    </linearGradient>
+    <!-- Aluminum HDD front bezel -->
+    <linearGradient id="hddFront" x1="32" y1="44" x2="32" y2="53" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8B96A6"/>
+      <stop offset="100%" stop-color="#5D6777"/>
+    </linearGradient>
+    <!-- Subtle inner platter/shine reflection on top of HDD -->
+    <linearGradient id="hddSheen" x1="14" y1="34" x2="50" y2="45" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.65"/>
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#8FA0B5" stop-opacity="0.15"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Official Cutefish superellipse application plate -->
+  <g filter="url(#tileShadow)">
+    <path d="M23.88 4H40.12C41.435 4 42.75 4 44.065 4.052C45.38 4.104 46.694 4.207 48.009 4.423C49.324 4.639 50.639 4.964 51.954 5.51C53.269 6.055 54.584 6.786 55.899 8.101C57.214 9.416 57.945 10.731 58.49 12.046C59.036 13.361 59.361 14.676 59.577 15.991C59.793 17.306 59.896 18.62 59.948 19.935C60 21.25 60 22.565 60 23.88V40.12C60 41.435 60 42.75 59.948 44.065C59.896 45.38 59.793 46.694 59.577 48.009C59.361 49.324 59.036 50.639 58.49 51.954C57.945 53.269 57.214 54.584 55.899 55.899C54.584 57.214 53.269 57.945 51.954 58.49C50.639 59.036 49.324 59.361 48.009 59.577C46.694 59.793 45.38 59.896 44.065 59.948C42.75 60 41.435 60 40.12 60H23.88C22.565 60 21.25 60 19.935 59.948C18.62 59.896 17.306 59.793 15.991 59.577C14.676 59.361 13.361 59.036 12.046 58.49C10.731 57.945 9.416 57.214 8.101 55.899C6.786 54.584 6.055 53.269 5.51 51.954C4.964 50.639 4.639 49.324 4.423 48.009C4.207 46.694 4.104 45.38 4.052 44.065C4 42.75 4 41.435 4 40.12V23.88C4 22.565 4 21.25 4.052 19.935C4.104 18.62 4.207 17.306 4.423 15.991C4.639 14.676 4.964 13.361 5.51 12.046C6.055 10.731 6.786 9.416 8.101 8.101C9.416 6.786 10.731 6.055 12.046 5.51C13.361 4.964 14.676 4.639 15.991 4.423C17.306 4.207 18.62 4.104 19.935 4.052C21.25 4 22.565 4 23.88 4Z" fill="url(#bgGrad)" stroke="#000000" stroke-opacity="0.06" stroke-width="0.6"/>
+  </g>
+
+  <!-- HDD drive at the bottom (clean 3D macOS/Cutefish aluminum style) -->
+  <g filter="url(#elemShadow)">
+    <!-- Top angled metal surface -->
+    <path d="M17.2 35.2C17.8 33.8 19.1 33 20.6 33H43.4C44.9 33 46.2 33.8 46.8 35.2L51.2 44.5C51.6 45.4 51 46.5 49.9 46.5H14.1C13 46.5 12.4 45.4 12.8 44.5L17.2 35.2Z"
+          fill="url(#hddTop)"/>
+    <path d="M17.2 35.2C17.8 33.8 19.1 33 20.6 33H43.4C44.9 33 46.2 33.8 46.8 35.2L51.2 44.5C51.6 45.4 51 46.5 49.9 46.5H14.1C13 46.5 12.4 45.4 12.8 44.5L17.2 35.2Z"
+          fill="url(#hddSheen)"/>
+
+    <!-- Front bezel -->
+    <rect x="12.6" y="44" width="38.8" height="8.5" rx="3.2" fill="url(#hddFront)"/>
+    <!-- Crisp top highlight edge on bezel -->
+    <line x1="15.5" y1="44.6" x2="48.5" y2="44.6" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="0.9" stroke-linecap="round"/>
+
+    <!-- Drive activity slot & glowing blue status LED -->
+    <rect x="16.5" y="47.2" width="16" height="2.2" rx="1.1" fill="#37404E"/>
+    <circle cx="45.8" cy="48.3" r="1.6" fill="#29A8FF"/>
+    <circle cx="45.8" cy="48.3" r="0.8" fill="#B8E8FF"/>
+  </g>
+
+  <!-- Bold rounded download arrow descending onto the HDD -->
+  <g filter="url(#elemShadow)">
+    <path d="M32 11.5C33.9 11.5 35.5 13.1 35.5 15V25.5H40.2C42.2 25.5 43.3 27.9 41.9 29.4L33.9 37.8C32.9 38.9 31.1 38.9 30.1 37.8L22.1 29.4C20.7 27.9 21.8 25.5 23.8 25.5H28.5V15C28.5 13.1 30.1 11.5 32 11.5Z"
+          fill="url(#arrowGrad)"/>
+  </g>
+</svg>

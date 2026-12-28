@@ -1,0 +1,685 @@
+# Arabic translation for lirio-appstore.
+# Copyright (C) 2026 Lírio Linux
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: lirio-appstore\n"
+"Report-Msgid-Bugs-To: https://github.com/cutefishos\n"
+"POT-Creation-Date: 2026-12-20 21:01+0000\n"
+"PO-Revision-Date: 2026-12-20 21:05+0000\n"
+"Last-Translator: Lírio Linux Translation Team\n"
+"Language-Team: Arabic\n"
+"Language: ar\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: src/appimage.cpp src/storewindow.cpp
+msgid "Application"
+msgstr "تطبيق"
+
+#: src/appimage.cpp
+msgid "Could not open the AppImage file."
+msgstr "تعذّر فتح ملف AppImage."
+
+#: src/appimage.cpp
+#, python-brace-format
+msgid "No write permission in {dir}"
+msgstr "لا يوجد إذن للكتابة في {dir}"
+
+#: src/appimage.cpp
+msgid "Failed to read the FUSE3 runtime."
+msgstr "فشلت قراءة بيئة تشغيل FUSE3."
+
+#: src/appimage.cpp
+msgid "Write error while saving the AppImage."
+msgstr "حدث خطأ في الكتابة أثناء حفظ ملف AppImage."
+
+#: src/appimage.cpp
+#, python-brace-format
+msgid "Failed to finalize file: {error}"
+msgstr "فشل إنهاء الملف: {error}"
+
+#: src/appimage.cpp
+msgid "New version"
+msgstr "إصدار جديد"
+
+#: src/appimage.cpp
+msgid "File not found."
+msgstr "لم يتم العثور على الملف."
+
+#: src/appimage.cpp
+msgid "File is too small to be an AppImage."
+msgstr "حجم الملف أصغر من أن يكون ملف AppImage."
+
+#: src/appimage.cpp
+msgid "Could not read file."
+msgstr "تعذّرت قراءة الملف."
+
+#: src/appimage.cpp
+msgid "This file is not a valid ELF AppImage."
+msgstr "هذا الملف ليس ملف ELF AppImage صالحًا."
+
+#: src/appimage.cpp
+msgid "Only 64-bit (x86_64) AppImages are supported."
+msgstr "تُدعم ملفات AppImage ذات معمارية 64 بت (x86_64) فقط."
+
+#: src/appimage.cpp
+msgid "Invalid AppImage ELF header."
+msgstr "ترويسة ELF الخاصة بملف AppImage غير صالحة."
+
+#: src/appimage.cpp
+msgid "This binary does not appear to be a valid AppImage."
+msgstr "لا يبدو أن هذا الملف التنفيذي يمثل AppImage صالحًا."
+
+#: src/appimage.cpp
+msgid "AppImage · Converted to FUSE3"
+msgstr "AppImage · تم تحويله إلى FUSE3"
+
+#: src/appimage.cpp
+#, python-brace-format
+msgid "Installed at {path}"
+msgstr "مثبّت في {path}"
+
+#: src/appimage.cpp
+msgid "Legacy FUSE2 runtime automatically converted to Lírio's native FUSE3."
+msgstr "تم تحويل بيئة تشغيل FUSE2 القديمة تلقائيًا إلى FUSE3 الأصلي في Lírio."
+
+#: src/appimage.cpp
+msgid "Inspecting AppImage…"
+msgstr "جارٍ فحص AppImage…"
+
+#: src/appimage.cpp
+msgid "Canceled"
+msgstr "تم الإلغاء"
+
+#: src/appimage.cpp
+msgid "Converting runtime to FUSE3…"
+msgstr "جارٍ تحويل بيئة التشغيل إلى FUSE3…"
+
+#: src/appimage.cpp
+msgid "Copying application to /Apps/appimage…"
+msgstr "جارٍ نسخ التطبيق إلى /Apps/appimage…"
+
+#: src/appimage.cpp
+msgid "Extracting icon and menu entry…"
+msgstr "جارٍ استخراج الأيقونة وعنصر القائمة…"
+
+#: src/appimage.cpp
+msgid "Finalizing installation…"
+msgstr "جارٍ إنهاء التثبيت…"
+
+#: src/appimage.cpp src/sidebar.cpp src/storewindow.cpp
+msgid "Installed"
+msgstr "مثبّت"
+
+#: src/appimage.cpp
+msgid "automatic"
+msgstr "تلقائي"
+
+#: src/appimage.cpp
+msgid "Static URL"
+msgstr "رابط ثابت"
+
+#: src/appimage.cpp src/detail.cpp
+msgid "Not configured"
+msgstr "غير مضبوط"
+
+#: src/appimage.cpp
+msgid "AppImage not found."
+msgstr "لم يتم العثور على AppImage."
+
+#: src/appimage.cpp
+msgid "Downloading update…"
+msgstr "جارٍ تنزيل التحديث…"
+
+#: src/appimage.cpp
+#, python-brace-format
+msgid "Downloading update ({done} / {total} MB)…"
+msgstr "جارٍ تنزيل التحديث ({done} / {total} ميغابايت)…"
+
+#: src/appimage.cpp
+msgid "Failed to download update."
+msgstr "فشل تنزيل التحديث."
+
+#: src/appimage.cpp
+msgid "Applying update…"
+msgstr "جارٍ تطبيق التحديث…"
+
+#: src/detail.cpp
+msgid "Proprietary"
+msgstr "احتكاري"
+
+#: src/detail.cpp
+msgid "Back"
+msgstr "رجوع"
+
+#: src/detail.cpp
+msgid "Unknown"
+msgstr "غير معروف"
+
+#: src/detail.cpp src/installer.cpp src/widgets.cpp
+msgid "Cancel"
+msgstr "إلغاء"
+
+#: src/detail.cpp src/widgets.cpp
+msgid "Uninstall"
+msgstr "إزالة التثبيت"
+
+#: src/detail.cpp
+msgid "About"
+msgstr "حول"
+
+#: src/detail.cpp
+msgid "No description available."
+msgstr "لا يتوفر وصف."
+
+#: src/detail.cpp
+msgid "Information"
+msgstr "معلومات"
+
+#: src/detail.cpp
+msgid "Developer"
+msgstr "المطوّر"
+
+#: src/detail.cpp
+msgid "Category"
+msgstr "الفئة"
+
+#: src/detail.cpp
+msgid "License"
+msgstr "الترخيص"
+
+#: src/detail.cpp
+msgid "Identifier"
+msgstr "المعرّف"
+
+#: src/detail.cpp
+msgid "AppImage Updates"
+msgstr "تحديثات AppImage"
+
+#: src/detail.cpp
+#, python-brace-format
+msgid "Current source: {source}"
+msgstr "المصدر الحالي: {source}"
+
+#: src/detail.cpp
+msgid "GitHub/GitLab/Codeberg URL or direct link (use * for version)"
+msgstr "رابط GitHub/GitLab/Codeberg أو رابط مباشر (استخدم * للإصدار)"
+
+#: src/detail.cpp
+msgid "Save"
+msgstr "حفظ"
+
+#: src/detail.cpp src/widgets.cpp
+msgid "Get"
+msgstr "احصل عليه"
+
+#: src/detail.cpp src/widgets.cpp
+msgid "Update"
+msgstr "تحديث"
+
+#: src/detail.cpp src/widgets.cpp
+msgid "Updating…"
+msgstr "جارٍ التحديث…"
+
+#: src/detail.cpp src/installer.cpp src/storewindow.cpp src/widgets.cpp
+msgid "Open"
+msgstr "فتح"
+
+#: src/detail.cpp src/widgets.cpp
+msgid "Installing…"
+msgstr "جارٍ التثبيت…"
+
+#: src/detail.cpp src/widgets.cpp
+msgid "Removing…"
+msgstr "جارٍ الإزالة…"
+
+#: src/detail.cpp src/widgets.cpp
+msgid "Restart"
+msgstr "إعادة التشغيل"
+
+#: src/detail.cpp src/installer.cpp src/widgets.cpp
+msgid "Try again"
+msgstr "إعادة المحاولة"
+
+#: src/detail.cpp
+msgid "Preparing…"
+msgstr "جارٍ التحضير…"
+
+#: src/flatpak.cpp src/storewindow.cpp
+msgid "Preparing installation…"
+msgstr "جارٍ تحضير التثبيت…"
+
+#: src/flatpak.cpp
+msgid "Adding Flatpak repository…"
+msgstr "جارٍ إضافة مستودع Flatpak…"
+
+#: src/flatpak.cpp
+msgid "Repository added"
+msgstr "تمت إضافة المستودع"
+
+#: src/flatpak.cpp
+msgid "Preparing Flatpak installation…"
+msgstr "جارٍ تحضير تثبيت Flatpak…"
+
+#: src/flatpak.cpp src/storewindow.cpp
+msgid "Checking update…"
+msgstr "جارٍ التحقق من التحديث…"
+
+#: src/flatpak.cpp src/storewindow.cpp
+msgid "Removing application…"
+msgstr "جارٍ إزالة التطبيق…"
+
+#: src/installer.cpp
+msgid "Install Application"
+msgstr "تثبيت تطبيق"
+
+#: src/installer.cpp
+msgid "Drag the app to Apps to install"
+msgstr "اسحب التطبيق إلى Apps لتثبيته"
+
+#: src/installer.cpp
+msgid "Install"
+msgstr "تثبيت"
+
+#: src/installer.cpp
+msgid "Invalid AppImage file"
+msgstr "ملف AppImage غير صالح"
+
+#: src/installer.cpp
+msgid "Automatic FUSE3 conversion"
+msgstr "تحويل تلقائي إلى FUSE3"
+
+#: src/installer.cpp
+msgid "Native FUSE3"
+msgstr "FUSE3 أصلي"
+
+#: src/installer.cpp
+msgid "Flatpak package"
+msgstr "حزمة Flatpak"
+
+#: src/installer.cpp
+msgid "Flatpak reference (installs via remote)"
+msgstr "مرجع Flatpak (يُثبَّت عبر مستودع بعيد)"
+
+#: src/installer.cpp
+msgid "Flatpak repository"
+msgstr "مستودع Flatpak"
+
+#: src/installer.cpp
+msgid "Unsupported format"
+msgstr "تنسيق غير مدعوم"
+
+#: src/installer.cpp
+msgid "Use .AppImage, .flatpak, .flatpakref, or .flatpakrepo files."
+msgstr "استخدم ملفات ‎.AppImage أو ‎.flatpak أو ‎.flatpakref أو ‎.flatpakrepo."
+
+#: src/installer.cpp
+#, python-brace-format
+msgid "Install {name}"
+msgstr "تثبيت {name}"
+
+#: src/installer.cpp
+msgid "Starting installation…"
+msgstr "جارٍ بدء التثبيت…"
+
+#: src/installer.cpp
+#, python-brace-format
+msgid "{name} installed"
+msgstr "تم تثبيت {name}"
+
+#: src/installer.cpp
+msgid "Installed in /Apps/appimage (FUSE3)"
+msgstr "مثبّت في /Apps/appimage (FUSE3)"
+
+#: src/installer.cpp
+msgid "Installed in /Apps/appimage"
+msgstr "مثبّت في /Apps/appimage"
+
+#: src/installer.cpp
+msgid "Failed to install AppImage."
+msgstr "فشل تثبيت AppImage."
+
+#: src/installer.cpp
+msgid "Flatpak application installed successfully"
+msgstr "تم تثبيت تطبيق Flatpak بنجاح"
+
+#: src/installer.cpp
+msgid "Installation canceled"
+msgstr "تم إلغاء التثبيت"
+
+#: src/installer.cpp
+#, python-brace-format
+msgid "Installation failed (exit code {code})"
+msgstr "فشل التثبيت (رمز الخروج {code})"
+
+#: src/installer.cpp
+msgid "Drag the icon to Apps or click Install"
+msgstr "اسحب الأيقونة إلى Apps أو انقر على تثبيت"
+
+#: src/installer.cpp
+msgid "Close"
+msgstr "إغلاق"
+
+#: src/installer.cpp
+msgid "Done"
+msgstr "تم"
+
+#: src/sidebar.cpp
+msgid "CATEGORIES"
+msgstr "الفئات"
+
+#: src/sidebar.cpp
+msgid "Search"
+msgstr "بحث"
+
+#: src/sidebar.cpp src/storewindow.cpp
+msgid "Discover"
+msgstr "استكشاف"
+
+#: src/sidebar.cpp src/storewindow.cpp
+msgid "Operations"
+msgstr "العمليات"
+
+#: src/sidebar.cpp src/storewindow.cpp
+msgid "Updates"
+msgstr "التحديثات"
+
+#: src/sidebar.cpp
+msgid "Office"
+msgstr "المكتب"
+
+#: src/sidebar.cpp
+msgid "Internet"
+msgstr "الإنترنت"
+
+#: src/sidebar.cpp
+msgid "Multimedia"
+msgstr "الوسائط المتعددة"
+
+#: src/sidebar.cpp
+msgid "Games"
+msgstr "الألعاب"
+
+#: src/sidebar.cpp
+msgid "Graphics"
+msgstr "الرسوميات"
+
+#: src/sidebar.cpp
+msgid "Development"
+msgstr "التطوير"
+
+#: src/sidebar.cpp
+msgid "Education"
+msgstr "التعليم"
+
+#: src/sidebar.cpp
+msgid "Science"
+msgstr "العلوم"
+
+#: src/sidebar.cpp src/storewindow.cpp
+msgid "System"
+msgstr "النظام"
+
+#: src/sidebar.cpp
+msgid "Utilities"
+msgstr "الأدوات المساعدة"
+
+#: src/storewindow.cpp
+msgid "Applications"
+msgstr "التطبيقات"
+
+#: src/storewindow.cpp data/lirio-appstore.desktop
+msgid "App Store"
+msgstr "متجر التطبيقات"
+
+#: src/storewindow.cpp
+msgid "Operation failed — click Try again"
+msgstr "فشلت العملية — انقر على إعادة المحاولة"
+
+#: src/storewindow.cpp
+msgid "Operating system • Slot A/B/C"
+msgstr "نظام التشغيل • القسم A/B/C"
+
+#: src/storewindow.cpp
+msgid "Runtime"
+msgstr "بيئة التشغيل"
+
+#: src/storewindow.cpp
+msgid "User"
+msgstr "المستخدم"
+
+#: src/storewindow.cpp
+msgid "Install package (.AppImage / .flatpak)"
+msgstr "تثبيت حزمة (.AppImage / .flatpak)"
+
+#: src/storewindow.cpp
+msgid "Applications (*.AppImage, *.flatpak, *.flatpakref, *.flatpakrepo)"
+msgstr "التطبيقات (*.AppImage, *.flatpak, *.flatpakref, *.flatpakrepo)"
+
+#: src/storewindow.cpp
+msgid "Unsupported format. Use .AppImage, .flatpak, or .flatpakref."
+msgstr "تنسيق غير مدعوم. استخدم ‎.AppImage أو ‎.flatpak أو ‎.flatpakref."
+
+#: src/storewindow.cpp
+msgid "Featured"
+msgstr "مميزة"
+
+#: src/storewindow.cpp
+msgid "Trending"
+msgstr "الرائجة"
+
+#: src/storewindow.cpp
+msgid "Operation canceled"
+msgstr "تم إلغاء العملية"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "{name} was removed"
+msgstr "تمت إزالة {name}"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Could not remove {name}"
+msgstr "تعذّرت إزالة {name}"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Removing {name}…"
+msgstr "جارٍ إزالة {name}…"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Update ready ({version}) — restart to apply"
+msgstr "التحديث جاهز ({version}) — أعد التشغيل لتطبيقه"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "System update ({current} → {available})"
+msgstr "تحديث النظام ({current} → {available})"
+
+#: src/storewindow.cpp
+msgid "New atomic Lírio Linux image written to an inactive A/B/C slot. Your current system stays intact and the update takes effect after restarting."
+msgstr "تُكتب صورة Lírio Linux ذرّية جديدة في قسم A/B/C غير نشط. يبقى نظامك الحالي سليمًا ويدخل التحديث حيّز التنفيذ بعد إعادة التشغيل."
+
+#: src/storewindow.cpp
+msgid "Flatpak Runtime"
+msgstr "بيئة تشغيل Flatpak"
+
+#: src/storewindow.cpp
+msgid "Flatpak environment component used by installed applications. Updating it brings security fixes and compatibility improvements."
+msgstr "مكوّن بيئة Flatpak تستخدمه التطبيقات المثبّتة. يوفّر تحديثه إصلاحات أمنية وتحسينات في التوافق."
+
+#: src/storewindow.cpp
+msgid "Flatpak Application"
+msgstr "تطبيق Flatpak"
+
+#: src/storewindow.cpp
+msgid "Update published on Flathub."
+msgstr "تم نشر التحديث على Flathub."
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Installing {name}…"
+msgstr "جارٍ تثبيت {name}…"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "{name} was installed"
+msgstr "تم تثبيت {name}"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Could not install {name}"
+msgstr "تعذّر تثبيت {name}"
+
+#: src/storewindow.cpp
+msgid ""
+"Flatpak catalogue not found.\n"
+"Run `flatpak update --appstream flathub`."
+msgstr ""
+"لم يتم العثور على فهرس Flatpak.\n"
+"نفّذ `flatpak update --appstream flathub`."
+
+#: src/storewindow.cpp
+msgid "No applications installed yet."
+msgstr "لا توجد تطبيقات مثبّتة بعد."
+
+#: src/storewindow.cpp
+msgid "Install file…"
+msgstr "تثبيت ملف…"
+
+#: src/storewindow.cpp
+msgid "No operations in progress."
+msgstr "لا توجد عمليات قيد التنفيذ."
+
+#: src/storewindow.cpp
+msgid "Everything is up to date."
+msgstr "كل شيء محدّث."
+
+#: src/storewindow.cpp
+msgid "Checking for updates…"
+msgstr "جارٍ التحقق من التحديثات…"
+
+#: src/storewindow.cpp
+msgid "Checking…"
+msgstr "جارٍ التحقق…"
+
+#: src/storewindow.cpp
+msgid "Refresh"
+msgstr "تحديث"
+
+#: src/storewindow.cpp
+msgid "Update all"
+msgstr "تحديث الكل"
+
+#: src/storewindow.cpp src/sysupdate.cpp
+msgid "Authenticating system update…"
+msgstr "جارٍ مصادقة تحديث النظام…"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Updating {name}…"
+msgstr "جارٍ تحديث {name}…"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "{name} ready! Restart your computer to apply."
+msgstr "{name} جاهز! أعد تشغيل الحاسوب لتطبيقه."
+
+#: src/storewindow.cpp
+msgid "Could not update the system"
+msgstr "تعذّر تحديث النظام"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "{name} was updated"
+msgstr "تم تحديث {name}"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Could not update {name}"
+msgstr "تعذّر تحديث {name}"
+
+#: src/storewindow.cpp
+msgid "No applications in this category."
+msgstr "لا توجد تطبيقات في هذه الفئة."
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Results in {category} for “{query}”"
+msgstr "النتائج في {category} لـ «{query}»"
+
+#: src/storewindow.cpp
+msgid "Nothing found in this category."
+msgstr "لم يتم العثور على شيء في هذه الفئة."
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Results for “{query}”"
+msgstr "النتائج لـ «{query}»"
+
+#: src/storewindow.cpp
+msgid "Nothing found."
+msgstr "لم يتم العثور على شيء."
+
+#: src/storewindow.cpp
+msgid "No connection to Flathub. Try again in a moment."
+msgstr "لا يوجد اتصال بـ Flathub. حاول مرة أخرى بعد قليل."
+
+#: src/storewindow.cpp
+msgid "Update source removed"
+msgstr "تمت إزالة مصدر التحديث"
+
+#: src/storewindow.cpp
+msgid "Update source saved"
+msgstr "تم حفظ مصدر التحديث"
+
+#: src/storewindow.cpp
+msgid "Could not save update source"
+msgstr "تعذّر حفظ مصدر التحديث"
+
+#: data/lirio-appstore.desktop
+msgid "Application Store"
+msgstr "متجر التطبيقات"
+
+#: data/lirio-appstore.desktop
+msgid "Install and manage Flatpak and AppImage applications"
+msgstr "تثبيت وإدارة تطبيقات Flatpak وAppImage"
+
+msgid "Resolving shared libraries ({count} missing)…"
+msgstr "جارٍ حل المكتبات المشتركة ({count} مفقودة)…"
+
+msgid "Looking up libraries in Debian repository…"
+msgstr "جارٍ البحث عن المكتبات في مستودع Debian…"
+
+msgid "Downloading runtime library {pkg}…"
+msgstr "جارٍ تنزيل مكتبة التشغيل {pkg}…"
+
+msgid "Copying application…"
+msgstr "جارٍ نسخ التطبيق…"
+
+msgid "Just me"
+msgstr "لي فقط"
+
+msgid "All users"
+msgstr "جميع المستخدمين"
+
+msgid "Authenticating system-wide installation…"
+msgstr "جارٍ التحقق من صلاحية التثبيت لجميع المستخدمين…"
+
+msgid "Administrator authentication canceled or failed."
+msgstr "تم إلغاء مصادقة المسؤول أو فشلت."
+
+msgid "Installed for all users"
+msgstr "مُثبّت لجميع المستخدمين"
+
+msgid "Installed for all users (FUSE3)"
+msgstr "مُثبّت لجميع المستخدمين (FUSE3)"
+
+msgid "Installed for your user"
+msgstr "مُثبّت لمستخدمك فقط"
+
+msgid "Installed for your user (FUSE3)"
+msgstr "مُثبّت لمستخدمك فقط (FUSE3)"

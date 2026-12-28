@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Launches Windows .exe / .msi executables natively via Raven-Lírio on Wayland + Vulkan.
+set -euo pipefail
+
+if [ $# -eq 0 ]; then
+    echo "Usage: raven-lirio-open <program.exe | installer.msi> [args...]" >&2
+    exit 1
+fi
+
+export RAVEN_PREFIX="${RAVEN_PREFIX:-/Apps/Raven/default}"
+if ! mkdir -p "$RAVEN_PREFIX" 2>/dev/null || [ ! -w "$RAVEN_PREFIX" ]; then
+    export RAVEN_PREFIX="${HOME:-/tmp}/.local/share/raven/default"
+    mkdir -p "$RAVEN_PREFIX"
+fi
+
+target="$1"
+shift
+
+# Resolve RAVEN_APP_ID so Wayland sets xdg_toplevel.app_id to the matching
+# desktop entry (giving the Dock and Alt-Tab the program's icon and title).
+if [ -z "${RAVEN_APP_ID:-}" ]; then
+    apps_dir="${XDG_DATA_HOME:-${HOME:-/tmp}/.local/share}/applications"
+    target_real="$(realpath -m -- "$target" 2>/dev/null || printf '%s' "$target")"
+    target_base="$(basename -- "$target_real")"
+    if [ -d "$apps_dir" ]; then
+        for desktop in "$apps_dir"/raven-app-*.desktop; do
+            [ -f "$desktop" ] || continue
+            if grep -Fq "$target_real" "$desktop" 2>/dev/null || grep -Fiq "/$target_base" "$desktop" 2>/dev/null; then
+                RAVEN_APP_ID="$(basename -- "$desktop" .desktop)"
+                break
+            fi
+        done
+    fi
+    export RAVEN_APP_ID="${RAVEN_APP_ID:-raven-lirio}"
+fi
+
+case "${target,,}" in
+    *.msi)
+        exec /System/Binaries/raven-lirio --run-process --execution=native --desktop=wayland /System/Libraries/raven-lirio/msiexec.exe -- /i "$target" "$@"
+        ;;
+    *)
+        if [ "$#" -gt 0 ]; then
+            exec /System/Binaries/raven-lirio --run-process --execution=native --desktop=wayland "$target" -- "$@"
+        else
+            exec /System/Binaries/raven-lirio --run-process --execution=native --desktop=wayland "$target"
+        fi
+        ;;
+esac

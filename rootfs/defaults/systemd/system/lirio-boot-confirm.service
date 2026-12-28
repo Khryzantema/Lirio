@@ -1,0 +1,13 @@
+[Unit]
+Description=Confirm successful A/B boot for Lírio Linux
+After=multi-user.target
+ConditionPathExists=/System/bin/lirio-update
+ConditionKernelCommandLine=!lirio.live=1
+
+[Service]
+Type=oneshot
+ExecStart=/System/bin/lirio-update confirm-boot
+RemainAfterExit=yes
+
+[Install]
+WantedBy=graphical.target

@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Lírio
+Description=Lírio Linux boot splash with thin progress bar
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/lirio
+ScriptFile=/usr/share/plymouth/themes/lirio/lirio.script

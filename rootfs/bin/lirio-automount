@@ -1,0 +1,109 @@
+#!/bin/sh
+# Monta automaticamente partições normais de dados no boot, ignorando EFI, boot, recovery, swap e partições do sistema Lírio.
+set -u
+
+MOUNT_BASE="/run/media"
+mkdir -p "$MOUNT_BASE"
+chmod 0755 "$MOUNT_BASE"
+
+# UID/GID padrão do usuário desktop (guest) para sistemas FAT/exFAT/NTFS
+DEF_UID=1000
+DEF_GID=100
+
+lsblk -P -o NAME,TYPE,FSTYPE,LABEL,PARTLABEL,PARTTYPE,MOUNTPOINT | \
+while IFS= read -r line; do
+    dev=""; type=""; fstype=""; label=""; partlabel=""; parttype=""; mnt=""
+    # Extract KEY="VALUE" fields safely without word-splitting or eval
+    rest="$line"
+    while [ -n "$rest" ]; do
+        rest="${rest# }"
+        key="${rest%%=*}"
+        rest="${rest#*=}"
+        rest="${rest#\"}"
+        val="${rest%%\"*}"
+        rest="${rest#*\"}"
+        val=$(printf '%b' "$val")
+        case "$key" in
+            NAME)       dev="/dev/${val#/dev/}" ;;
+            TYPE)       type="$val" ;;
+            FSTYPE)     fstype="$val" ;;
+            LABEL)      label="$val" ;;
+            PARTLABEL)  partlabel="$val" ;;
+            PARTTYPE)   parttype="$val" ;;
+            MOUNTPOINT) mnt="$val" ;;
+        esac
+    done
+    [ -n "$dev" ] || continue
+    [ "$type" = "part" ] || continue
+    [ -z "$mnt" ] || continue
+    [ -n "$fstype" ] || continue
+
+    # Ignora tipos de partição GPT de sistema/EFI/boot/recovery/swap
+    pt_lower=$(printf '%s' "$parttype" | tr '[:upper:]' '[:lower:]')
+    case "$pt_lower" in
+        c12a7328-f81f-11d2-ba4b-00a0c93ec93b|\
+        21686148-6449-6e6f-744e-656564454649|\
+        e3c9e316-0b5c-4db8-817d-f92df00215ae|\
+        de94bba4-06d1-4d40-a16a-bfd50179d6ac|\
+        0657fd6d-a4ab-43c4-84e5-0933c84b4f4f|\
+        bc13c2ff-59e6-4262-a352-b275fd6f7172)
+            continue
+            ;;
+    esac
+
+    # Ignora labels/partlabels de EFI, boot, recovery, Ventoy EFI e slots do Lírio
+    lbl_upper=$(printf '%s' "${label:-}" | tr '[:lower:]' '[:upper:]')
+    plbl_upper=$(printf '%s' "${partlabel:-}" | tr '[:lower:]' '[:upper:]')
+    skip=0
+    for tag in "$lbl_upper" "$plbl_upper"; do
+        case "$tag" in
+            EFI|ESP|BOOT|VTOYEFI|LIRIO_EFI|LIRIO_LIVE|SYSTEM_A|SYSTEM_B|SYSTEM_C|PERSIST|RECOVERY|WINRE|SYSTEM*RESERVED*)
+                skip=1
+                ;;
+        esac
+    done
+    [ "$skip" -eq 1 ] && continue
+
+    # Só monta sistemas de arquivos normais de dados
+    opts=""
+    mount_fs="$fstype"
+    case "$fstype" in
+        ext4|ext3|ext2|btrfs|xfs)
+            opts="noatime,nosuid,nodev"
+            ;;
+        vfat|exfat)
+            opts="uid=${DEF_UID},gid=${DEF_GID},umask=0022,nosuid,nodev"
+            ;;
+        ntfs|ntfs3)
+            mount_fs="ntfs3"
+            opts="uid=${DEF_UID},gid=${DEF_GID},umask=0022,nosuid,nodev"
+            ;;
+        *)
+            continue
+            ;;
+    esac
+
+    # Nome amigável da pasta de montagem (LABEL -> PARTLABEL -> basename do device)
+    name="$label"
+    [ -z "$name" ] && name="$partlabel"
+    [ -z "$name" ] && name=$(basename "$dev")
+    # Strict sanitization: strip leading dots, replace any char outside [A-Za-z0-9._ -] with _
+    name=$(printf '%s' "$name" | sed 's/^[.]*//')
+    name=$(printf '%s' "$name" | LC_ALL=C tr -c 'A-Za-z0-9._ -' '_')
+    case "$name" in
+        ""|"."|".."*) name=$(basename "$dev") ;;
+    esac
+
+    target="$MOUNT_BASE/$name"
+    if mountpoint -q "$target" 2>/dev/null; then
+        target="${MOUNT_BASE}/${name}-$(basename "$dev")"
+    fi
+    mkdir -p "$target"
+
+    if mount -t "$mount_fs" -o "$opts" "$dev" "$target" 2>/dev/null; then
+        echo "lirio-automount: $dev ($fstype) -> $target"
+    else
+        rmdir "$target" 2>/dev/null || true
+    fi
+done
+exit 0

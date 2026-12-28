@@ -1,0 +1,503 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: lirio-appstore\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Application"
+msgstr "应用程序"
+
+msgid "Could not open the AppImage file."
+msgstr "无法打开 AppImage 文件。"
+
+msgid "No write permission in {dir}"
+msgstr "没有 {dir} 的写入权限"
+
+msgid "Failed to read the FUSE3 runtime."
+msgstr "无法读取 FUSE3 运行时。"
+
+msgid "Write error while saving the AppImage."
+msgstr "保存 AppImage 时写入出错。"
+
+msgid "Failed to finalize file: {error}"
+msgstr "完成文件失败：{error}"
+
+msgid "New version"
+msgstr "新版本"
+
+msgid "File not found."
+msgstr "找不到文件。"
+
+msgid "File is too small to be an AppImage."
+msgstr "文件太小，不是有效的 AppImage。"
+
+msgid "Could not read file."
+msgstr "无法读取文件。"
+
+msgid "This file is not a valid ELF AppImage."
+msgstr "此文件不是有效的 ELF AppImage。"
+
+msgid "Only 64-bit (x86_64) AppImages are supported."
+msgstr "仅支持 64 位 (x86_64) AppImage。"
+
+msgid "Invalid AppImage ELF header."
+msgstr "无效的 AppImage ELF 头。"
+
+msgid "This binary does not appear to be a valid AppImage."
+msgstr "此二进制文件似乎不是有效的 AppImage。"
+
+msgid "AppImage · Converted to FUSE3"
+msgstr "AppImage · 已转换为 FUSE3"
+
+msgid "Installed at {path}"
+msgstr "安装位置：{path}"
+
+msgid "Legacy FUSE2 runtime automatically converted to Lírio's native FUSE3."
+msgstr "旧版 FUSE2 运行时已自动转换为 Lírio 原生 FUSE3。"
+
+msgid "Inspecting AppImage…"
+msgstr "正在检查 AppImage…"
+
+msgid "Canceled"
+msgstr "已取消"
+
+msgid "Converting runtime to FUSE3…"
+msgstr "正在将运行时转换为 FUSE3…"
+
+msgid "Copying application to /Apps/appimage…"
+msgstr "正在复制应用到 /Apps/appimage…"
+
+msgid "Extracting icon and menu entry…"
+msgstr "正在提取图标和菜单项…"
+
+msgid "Finalizing installation…"
+msgstr "正在完成安装…"
+
+msgid "Installed"
+msgstr "已安装"
+
+msgid "automatic"
+msgstr "自动"
+
+msgid "Static URL"
+msgstr "静态 URL"
+
+msgid "Not configured"
+msgstr "未配置"
+
+msgid "AppImage not found."
+msgstr "未找到 AppImage。"
+
+msgid "Downloading update…"
+msgstr "正在下载更新…"
+
+msgid "Downloading update ({done} / {total} MB)…"
+msgstr "正在下载更新 ({done} / {total} MB)…"
+
+msgid "Failed to download update."
+msgstr "下载更新失败。"
+
+msgid "Applying update…"
+msgstr "正在应用更新…"
+
+msgid "Proprietary"
+msgstr "专有软件"
+
+msgid "Back"
+msgstr "返回"
+
+msgid "Unknown"
+msgstr "未知"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Uninstall"
+msgstr "卸载"
+
+msgid "About"
+msgstr "关于"
+
+msgid "No description available."
+msgstr "暂无描述。"
+
+msgid "Information"
+msgstr "信息"
+
+msgid "Developer"
+msgstr "开发者"
+
+msgid "Category"
+msgstr "分类"
+
+msgid "License"
+msgstr "许可证"
+
+msgid "Identifier"
+msgstr "标识符"
+
+msgid "AppImage Updates"
+msgstr "AppImage 更新"
+
+msgid "Current source: {source}"
+msgstr "当前更新源：{source}"
+
+msgid "GitHub/GitLab/Codeberg URL or direct link (use * for version)"
+msgstr "GitHub/GitLab/Codeberg 链接或直链（版本号用 * 代替）"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Get"
+msgstr "获取"
+
+msgid "Update"
+msgstr "更新"
+
+msgid "Updating…"
+msgstr "更新中…"
+
+msgid "Open"
+msgstr "打开"
+
+msgid "Installing…"
+msgstr "安装中…"
+
+msgid "Removing…"
+msgstr "移除中…"
+
+msgid "Restart"
+msgstr "重启"
+
+msgid "Try again"
+msgstr "重试"
+
+msgid "Preparing…"
+msgstr "准备中…"
+
+msgid "Preparing installation…"
+msgstr "正在准备安装…"
+
+msgid "Adding Flatpak repository…"
+msgstr "正在添加 Flatpak 仓库…"
+
+msgid "Repository added"
+msgstr "仓库已添加"
+
+msgid "Preparing Flatpak installation…"
+msgstr "正在准备 Flatpak 安装…"
+
+msgid "Checking update…"
+msgstr "正在检查更新…"
+
+msgid "Removing application…"
+msgstr "正在移除应用…"
+
+msgid "Install Application"
+msgstr "安装应用程序"
+
+msgid "Drag the app to Apps to install"
+msgstr "将应用拖到 Apps 以安装"
+
+msgid "Install"
+msgstr "安装"
+
+msgid "Invalid AppImage file"
+msgstr "无效的 AppImage 文件"
+
+msgid "Automatic FUSE3 conversion"
+msgstr "自动转换为 FUSE3"
+
+msgid "Native FUSE3"
+msgstr "原生 FUSE3"
+
+msgid "Flatpak package"
+msgstr "Flatpak 软件包"
+
+msgid "Flatpak reference (installs via remote)"
+msgstr "Flatpak 引用（从远程安装）"
+
+msgid "Flatpak repository"
+msgstr "Flatpak 软件源"
+
+msgid "Unsupported format"
+msgstr "不支持的格式"
+
+msgid "Use .AppImage, .flatpak, .flatpakref, or .flatpakrepo files."
+msgstr "请使用 .AppImage、.flatpak、.flatpakref 或 .flatpakrepo 文件。"
+
+msgid "Install {name}"
+msgstr "安装 {name}"
+
+msgid "Starting installation…"
+msgstr "正在开始安装…"
+
+msgid "{name} installed"
+msgstr "已安装 {name}"
+
+msgid "Installed in /Apps/appimage (FUSE3)"
+msgstr "已安装到 /Apps/appimage (FUSE3)"
+
+msgid "Installed in /Apps/appimage"
+msgstr "已安装到 /Apps/appimage"
+
+msgid "Failed to install AppImage."
+msgstr "安装 AppImage 失败。"
+
+msgid "Flatpak application installed successfully"
+msgstr "Flatpak 应用安装成功"
+
+msgid "Installation canceled"
+msgstr "安装已取消"
+
+msgid "Installation failed (exit code {code})"
+msgstr "安装失败（退出代码 {code}）"
+
+msgid "Drag the icon to Apps or click Install"
+msgstr "将图标拖到 Apps 或点击安装"
+
+msgid "Close"
+msgstr "关闭"
+
+msgid "Done"
+msgstr "完成"
+
+msgid "CATEGORIES"
+msgstr "分类"
+
+msgid "Search"
+msgstr "搜索"
+
+msgid "Discover"
+msgstr "探索"
+
+msgid "Operations"
+msgstr "任务"
+
+msgid "Updates"
+msgstr "更新"
+
+msgid "Office"
+msgstr "办公"
+
+msgid "Internet"
+msgstr "网络"
+
+msgid "Multimedia"
+msgstr "多媒体"
+
+msgid "Games"
+msgstr "游戏"
+
+msgid "Graphics"
+msgstr "图形"
+
+msgid "Development"
+msgstr "开发"
+
+msgid "Education"
+msgstr "教育"
+
+msgid "Science"
+msgstr "科学"
+
+msgid "System"
+msgstr "系统"
+
+msgid "Utilities"
+msgstr "实用工具"
+
+msgid "Applications"
+msgstr "应用程序"
+
+msgid "App Store"
+msgstr "应用商店"
+
+msgid "Operation failed — click Try again"
+msgstr "操作失败 — 点击重试"
+
+msgid "Operating system • Slot A/B/C"
+msgstr "操作系统 • A/B/C 槽位"
+
+msgid "Runtime"
+msgstr "运行时"
+
+msgid "User"
+msgstr "用户"
+
+msgid "Install package (.AppImage / .flatpak)"
+msgstr "安装软件包 (.AppImage / .flatpak)"
+
+msgid "Applications (*.AppImage, *.flatpak, *.flatpakref, *.flatpakrepo)"
+msgstr "应用程序 (*.AppImage, *.flatpak, *.flatpakref, *.flatpakrepo)"
+
+msgid "Unsupported format. Use .AppImage, .flatpak, or .flatpakref."
+msgstr "不支持的格式。请使用 .AppImage、.flatpak 或 .flatpakref。"
+
+msgid "Featured"
+msgstr "精选"
+
+msgid "Trending"
+msgstr "热门"
+
+msgid "Operation canceled"
+msgstr "操作已取消"
+
+msgid "{name} was removed"
+msgstr "已移除 {name}"
+
+msgid "Could not remove {name}"
+msgstr "无法移除 {name}"
+
+msgid "Removing {name}…"
+msgstr "正在移除 {name}…"
+
+msgid "Update ready ({version}) — restart to apply"
+msgstr "更新就绪 ({version}) — 重启以应用"
+
+msgid "System update ({current} → {available})"
+msgstr "系统更新 ({current} → {available})"
+
+msgid "New atomic Lírio Linux image written to an inactive A/B/C slot. Your current system stays intact and the update takes effect after restarting."
+msgstr "新的原子 Lírio Linux 镜像已写入非活动 A/B/C 槽位。当前系统保持完好，重启后更新生效。"
+
+msgid "Flatpak Runtime"
+msgstr "Flatpak 运行时"
+
+msgid "Flatpak environment component used by installed applications. Updating it brings security fixes and compatibility improvements."
+msgstr "已安装应用使用的 Flatpak 环境组件。更新可带来安全修复与兼容性改进。"
+
+msgid "Flatpak Application"
+msgstr "Flatpak 应用程序"
+
+msgid "Update published on Flathub."
+msgstr "Flathub 上发布的更新。"
+
+msgid "Installing {name}…"
+msgstr "正在安装 {name}…"
+
+msgid "{name} was installed"
+msgstr "已安装 {name}"
+
+msgid "Could not install {name}"
+msgstr "无法安装 {name}"
+
+msgid ""
+"Flatpak catalogue not found.\n"
+"Run `flatpak update --appstream flathub`."
+msgstr ""
+"未找到 Flatpak 目录。\n"
+"请运行 `flatpak update --appstream flathub`。"
+
+msgid "No applications installed yet."
+msgstr "尚未安装任何应用。"
+
+msgid "Install file…"
+msgstr "安装文件…"
+
+msgid "No operations in progress."
+msgstr "当前没有正在进行的操作。"
+
+msgid "Everything is up to date."
+msgstr "全部已是最新。"
+
+msgid "Checking for updates…"
+msgstr "正在检查更新…"
+
+msgid "Checking…"
+msgstr "检查中…"
+
+msgid "Refresh"
+msgstr "刷新"
+
+msgid "Update all"
+msgstr "全部更新"
+
+msgid "Authenticating system update…"
+msgstr "正在验证系统更新…"
+
+msgid "Updating {name}…"
+msgstr "正在更新 {name}…"
+
+msgid "{name} ready! Restart your computer to apply."
+msgstr "{name} 已就绪！请重启电脑以应用。"
+
+msgid "Could not update the system"
+msgstr "无法更新系统"
+
+msgid "{name} was updated"
+msgstr "已更新 {name}"
+
+msgid "Could not update {name}"
+msgstr "无法更新 {name}"
+
+msgid "No applications in this category."
+msgstr "此分类下暂无应用。"
+
+msgid "Results in {category} for “{query}”"
+msgstr "在 {category} 中搜索“{query}”的结果"
+
+msgid "Nothing found in this category."
+msgstr "此分类下未找到结果。"
+
+msgid "Results for “{query}”"
+msgstr "“{query}”的搜索结果"
+
+msgid "Nothing found."
+msgstr "未找到结果。"
+
+msgid "No connection to Flathub. Try again in a moment."
+msgstr "无法连接到 Flathub，请稍后重试。"
+
+msgid "Update source removed"
+msgstr "已移除更新源"
+
+msgid "Update source saved"
+msgstr "已保存更新源"
+
+msgid "Could not save update source"
+msgstr "无法保存更新源"
+
+msgid "Application Store"
+msgstr "应用商店"
+
+msgid "Install and manage Flatpak and AppImage applications"
+msgstr "安装和管理 Flatpak 与 AppImage 应用程序"
+
+msgid "Resolving shared libraries ({count} missing)…"
+msgstr "正在解析共享库（缺少 {count} 个）…"
+
+msgid "Looking up libraries in Debian repository…"
+msgstr "正在 Debian 仓库中查找库…"
+
+msgid "Downloading runtime library {pkg}…"
+msgstr "正在下载运行时库 {pkg}…"
+
+msgid "Copying application…"
+msgstr "正在复制应用…"
+
+msgid "Just me"
+msgstr "仅限当前用户"
+
+msgid "All users"
+msgstr "所有用户"
+
+msgid "Authenticating system-wide installation…"
+msgstr "正在验证系统范围安装…"
+
+msgid "Administrator authentication canceled or failed."
+msgstr "管理员身份验证已取消或失败。"
+
+msgid "Installed for all users"
+msgstr "已为所有用户安装"
+
+msgid "Installed for all users (FUSE3)"
+msgstr "已为所有用户安装 (FUSE3)"
+
+msgid "Installed for your user"
+msgstr "已为当前用户安装"
+
+msgid "Installed for your user (FUSE3)"
+msgstr "已为当前用户安装 (FUSE3)"

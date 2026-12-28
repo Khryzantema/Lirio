@@ -1,0 +1,10 @@
+#!/bin/sh
+# modprobe "install nouveau" hook: do not load nouveau when the proprietary-stack
+# open driver (nvidia.ko) supports the installed GPU (Turing+, PCI id >= 0x1e00).
+for d in /sys/bus/pci/devices/*; do
+    [ "$(cat "$d/vendor" 2>/dev/null)" = "0x10de" ] || continue
+    case "$(cat "$d/class" 2>/dev/null)" in 0x03*) ;; *) continue ;; esac
+    id=$(( $(cat "$d/device" 2>/dev/null || echo 0) ))
+    [ "$id" -ge $((0x1e00)) ] && exit 0
+done
+exec modprobe --ignore-install nouveau "$@"

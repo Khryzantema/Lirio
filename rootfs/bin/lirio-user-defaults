@@ -1,0 +1,257 @@
+#!/usr/bin/env bash
+# Gives every regular user the Cutefish desktop defaults:
+#  - gtk-3.0/gtk-4.0 settings.ini with window buttons on the left;
+#  - a GLib GSettings keyfile, which is what GTK 4 on Wayland actually reads;
+#  - a Flatpak global override exposing those settings to user-installed
+#    Flatpak apps (system apps use the override baked into
+#    /Apps/flatpak/overrides/global by the image).
+#
+# Lírio keeps user configuration in /AppData/<user> (XDG_CONFIG_HOME and
+# XDG_DATA_HOME are exported there), while a few programs still look at
+# ~/.config. Write both locations so the defaults apply everywhere.
+set -eu
+
+SKEL="/etc/skel"
+[ -d "$SKEL" ] || exit 0
+
+# Filesystems every Flatpak app needs to look like a Cutefish app:
+#  - gtk-3.0/gtk-4.0 settings.ini + gtk.css (GTK3/GTK4/libadwaita);
+#  - qt5ct/qt6ct palettes (Qt5/Qt6);
+#  - glib-2.0, so GTK 4 on Wayland finds the GSettings keyfile written by
+#    cutefish-services / lirio-theme-sync (read-write: apps also store their own settings there).
+FLATPAK_FILESYSTEMS="xdg-config/gtk-3.0:ro;xdg-config/gtk-4.0:ro;xdg-config/qt5ct:ro;xdg-config/qt6ct:ro;xdg-config/kdeglobals:ro;xdg-config/glib-2.0;"
+
+# Flatpak mirrors the host /usr/share/icons at /run/host/share/icons; adding it
+# to XDG_DATA_DIRS is what makes the Cutefish icon theme visible in the sandbox
+# (the icon theme name comes from the GSettings keyfile above).
+FLATPAK_DATA_DIRS="/app/share:/usr/share:/run/host/share"
+
+# Merges our Flatpak overrides into an override file, preserving any
+# filesystems, environment variables and sections the user (or the store)
+# already configured.
+sync_flatpak_override() {
+    file="$1"
+    dir=$(dirname "$file")
+    mkdir -p "$dir"
+
+    if [ ! -f "$file" ]; then
+        {
+            printf '[Context]\nfilesystems=%s\n' "$FLATPAK_FILESYSTEMS"
+            printf '\n[Environment]\n'
+            printf 'GSETTINGS_BACKEND=keyfile\n'
+            printf 'QT_QPA_PLATFORMTHEME=kde\n'
+            printf 'DESKTOP_SESSION=plasma\n'
+            printf 'XDG_DATA_DIRS=%s\n' "$FLATPAK_DATA_DIRS"
+        } > "$file"
+        return 0
+    fi
+
+    tmp="$(mktemp "$dir/.lirio-tmp.XXXXXX")"
+    awk -v fs="$FLATPAK_FILESYSTEMS" -v datadirs="$FLATPAK_DATA_DIRS" '
+        function flush() {
+            if (sect == "Context" && !has_fs)
+                print "filesystems=" fs
+            if (sect == "Environment") {
+                if (!has_gsettings)
+                    print "GSETTINGS_BACKEND=keyfile"
+                if (!has_qt_theme)
+                    print "QT_QPA_PLATFORMTHEME=kde"
+                if (!has_desktop_session)
+                    print "DESKTOP_SESSION=plasma"
+                if (!has_datadirs)
+                    print "XDG_DATA_DIRS=" datadirs
+            }
+            sect = ""; has_fs = 0; has_gsettings = 0; has_qt_theme = 0; has_desktop_session = 0; has_datadirs = 0
+        }
+        /^[[:space:]]*\[/ {
+            flush()
+            print
+            sect = $0
+            gsub(/^[[:space:]]*\[|\][[:space:]]*$/, "", sect)
+            if (sect == "Context")
+                seen_context = 1
+            if (sect == "Environment")
+                seen_environment = 1
+            next
+        }
+        {
+            if (sect == "Context" && $0 ~ /^filesystems[[:space:]]*=/) {
+                line = $0
+                if (substr(line, length(line), 1) != ";")
+                    line = line ";"
+                # A read-only glib-2.0 mount cannot hold GSettings writes.
+                gsub(/xdg-config\/glib-2\.0:ro;/, "", line)
+                gsub(/;;+/, ";", line)
+                if (substr(line, length(line), 1) != ";")
+                    line = line ";"
+                n = split(fs, want, ";")
+                for (i = 1; i <= n; i++)
+                    if (want[i] != "" && index(line, want[i]) == 0)
+                        line = line want[i] ";"
+                print line
+                has_fs = 1
+                next
+            }
+            if (sect == "Environment" && $0 ~ /^[[:space:]]*GSETTINGS_BACKEND[[:space:]]*=/) {
+                if (!has_gsettings)
+                    print "GSETTINGS_BACKEND=keyfile"
+                has_gsettings = 1
+                next
+            }
+            if (sect == "Environment" && $0 ~ /^[[:space:]]*QT_QPA_PLATFORMTHEME[[:space:]]*=/) {
+                if (!has_qt_theme)
+                    print "QT_QPA_PLATFORMTHEME=kde"
+                has_qt_theme = 1
+                next
+            }
+            if (sect == "Environment" && $0 ~ /^[[:space:]]*DESKTOP_SESSION[[:space:]]*=/) {
+                if (!has_desktop_session)
+                    print "DESKTOP_SESSION=plasma"
+                has_desktop_session = 1
+                next
+            }
+            if (sect == "Environment" && $0 ~ /^[[:space:]]*XDG_DATA_DIRS[[:space:]]*=/) {
+                if (!has_datadirs)
+                    print "XDG_DATA_DIRS=" datadirs
+                has_datadirs = 1
+                next
+            }
+            print
+        }
+        END {
+            flush()
+            if (!seen_context) {
+                print "[Context]"
+                print "filesystems=" fs
+            }
+            if (!seen_environment) {
+                print "[Environment]"
+                print "GSETTINGS_BACKEND=keyfile"
+                print "QT_QPA_PLATFORMTHEME=kde"
+                print "DESKTOP_SESSION=plasma"
+                print "XDG_DATA_DIRS=" datadirs
+            }
+        }
+    ' "$file" > "$tmp"
+    mv "$tmp" "$file"
+}
+
+sync_gtk_settings() {
+    root="$1"
+
+    for rel in gtk-3.0/settings.ini gtk-4.0/settings.ini; do
+        src="$SKEL/.config/$rel"
+        [ -f "$src" ] || continue
+        dst="$root/$rel"
+        dir=$(dirname "$dst")
+
+        mkdir -p "$dir"
+
+        if [ ! -f "$dst" ]; then
+            cp "$src" "$dst"
+            chmod 644 "$dst"
+            continue
+        fi
+
+        if ! grep -q '^[[:space:]]*gtk-decoration-layout[[:space:]]*=' "$dst"; then
+            if grep -q '^\[Settings\]' "$dst"; then
+                sed -i '/^\[Settings\]/a gtk-decoration-layout=close,minimize,maximize:' "$dst"
+            else
+                printf '\n[Settings]\ngtk-decoration-layout=close,minimize,maximize:\n' >> "$dst"
+            fi
+        fi
+    done
+}
+
+sync_gsettings_keyfile() {
+    root="$1"
+    file="$root/glib-2.0/settings/keyfile"
+
+    if [ -f "$file" ]; then
+        return 0
+    fi
+
+    dir=$(dirname "$file")
+    mkdir -p "$dir"
+    printf "[org/gnome/desktop/wm/preferences]\nbutton-layout='close,minimize,maximize:'\n" > "$file"
+    chmod 644 "$file"
+}
+
+sync_helium_defaults() {
+    root="$1"
+    src="$SKEL/.config/net.imput.helium/Default/Preferences"
+    [ -f "$src" ] || return 0
+    dst="$root/net.imput.helium/Default/Preferences"
+    [ -f "$dst" ] && return 0
+
+    mkdir -p "$root/net.imput.helium/Default"
+    cp "$src" "$dst"
+    chmod 600 "$dst"
+    : > "$root/net.imput.helium/First Run"
+}
+
+user_helper() {
+    user="$1"
+    home="$2"
+    appdata="$3"
+
+    home_ready=0
+    if [ -d "$home" ]; then
+        home_ready=1
+    fi
+
+    if [ "$home_ready" -eq 1 ]; then
+        sync_gtk_settings "$home/.config"
+        sync_gsettings_keyfile "$home/.config"
+        sync_helium_defaults "$home/.config"
+        sync_flatpak_override "$home/.local/share/flatpak/overrides/global"
+    fi
+    if [ -d "$appdata" ]; then
+        sync_gtk_settings "$appdata/config"
+        sync_gsettings_keyfile "$appdata/config"
+        sync_helium_defaults "$appdata/config"
+        sync_flatpak_override "$appdata/local/share/flatpak/overrides/global"
+    fi
+    if [ "$home_ready" -eq 1 ] && [ -e "$home/.local" ]; then
+        sync_flatpak_override "$home/.local/share/flatpak/overrides/global"
+    fi
+    if [ -x /System/Binaries/lirio-theme-sync ]; then
+        if [ -d "$appdata/config" ]; then
+            HOME="$home" XDG_CONFIG_HOME="$appdata/config" /System/Binaries/lirio-theme-sync --once 2>/dev/null || true
+        else
+            HOME="$home" /System/Binaries/lirio-theme-sync --once 2>/dev/null || true
+        fi
+    fi
+}
+export SKEL FLATPAK_FILESYSTEMS FLATPAK_DATA_DIRS
+export -f sync_flatpak_override sync_gtk_settings sync_gsettings_keyfile sync_helium_defaults user_helper
+
+if [ -d /Apps/flatpak ]; then
+    sync_flatpak_override "/Apps/flatpak/overrides/global"
+    chmod 644 "/Apps/flatpak/overrides/global" 2>/dev/null || true
+fi
+
+while IFS=: read -r user _ uid gid _ home _; do
+    [ -n "$uid" ] || continue
+    case "$uid" in *[!0-9]*) continue ;; esac
+    [ "$uid" -ge 1000 ] && [ "$uid" -lt 60000 ] || continue
+    [ -n "$home" ] || continue
+
+    home_ready=0
+    if [ -d "$home" ]; then
+        home_ready=1
+    fi
+
+    if [ -d /AppData ]; then
+        appdata="/AppData/$user"
+        if [ ! -e "$appdata" ] && [ ! -L "$appdata" ]; then
+            install -d -m 700 -o "$uid" -g "$gid" "$appdata"
+        fi
+        if [ -d "$appdata" ] && [ ! -L "$appdata" ]; then
+            install -d -m 755 -o "$uid" -g "$gid" "$appdata/config" "$appdata/local" "$appdata/local/share" "$appdata/local/state" "$appdata/cache" "$appdata/local/share/flatpak" "$appdata/local/share/flatpak/overrides"
+        fi
+    fi
+
+    LIRIO_USER="$user" LIRIO_HOME="$home" LIRIO_APPDATA="${appdata:-}" \
+        su -s /bin/bash "$user" -c 'user_helper "$LIRIO_USER" "$LIRIO_HOME" "$LIRIO_APPDATA"'
+done < /etc/passwd

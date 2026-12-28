@@ -1,0 +1,17 @@
+#!/bin/sh
+# Prints installed package counts for fastfetch (system + flatpak)
+sys_count=0
+if [ -f /System/Resources/lirio-packages.txt ]; then
+    sys_count=$(wc -l < /System/Resources/lirio-packages.txt | tr -d ' ')
+fi
+
+fp_count=0
+if command -v flatpak >/dev/null 2>&1; then
+    fp_count=$(flatpak list --columns=application 2>/dev/null | grep -c . || true)
+fi
+
+if [ "$fp_count" -gt 0 ] 2>/dev/null; then
+    printf '%s (system), %s (flatpak)\n' "$sys_count" "$fp_count"
+else
+    printf '%s (system)\n' "$sys_count"
+fi

@@ -1,0 +1,60 @@
+# Steam Input & Gamepad udev rules for Lírio Linux (replaces steam-devices).
+# Grants the active desktop user (uaccess) access to /dev/uinput and controller
+# hidraw/USB nodes so Steam (Flatpak/native) and games can use controllers directly.
+
+# Virtual input device for Steam Input / gamepad remapping
+KERNEL=="uinput", SUBSYSTEM=="misc", MODE="0660", TAG+="uaccess", OPTIONS+="static_node=uinput"
+
+# Generic joysticks / gamepads (evdev & js)
+SUBSYSTEM=="input", ENV{ID_INPUT_JOYSTICK}=="1", TAG+="uaccess"
+
+# Valve (Steam Controller, Steam Deck, Dongles)
+SUBSYSTEM=="usb", ATTRS{idVendor}=="28de", MODE="0660", TAG+="uaccess"
+KERNEL=="hidraw*", ATTRS{idVendor}=="28de", MODE="0660", TAG+="uaccess"
+
+# Sony PlayStation (DualShock 3/4, DualSense, DualSense Edge, USB & Bluetooth)
+KERNEL=="hidraw*", ATTRS{idVendor}=="054c", MODE="0660", TAG+="uaccess"
+KERNEL=="hidraw*", KERNELS=="*054C:*", MODE="0660", TAG+="uaccess"
+
+# Nintendo (Switch Pro Controller, Joy-Con, NSO controllers, GameCube Adapter)
+KERNEL=="hidraw*", ATTRS{idVendor}=="057e", MODE="0660", TAG+="uaccess"
+KERNEL=="hidraw*", KERNELS=="*057E:*", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="057e", ATTRS{idProduct}=="0337", MODE="0660", TAG+="uaccess"
+
+# Microsoft Xbox (360, One, Series X|S, Elite, Wireless Adapter)
+KERNEL=="hidraw*", ATTRS{idVendor}=="045e", MODE="0660", TAG+="uaccess"
+KERNEL=="hidraw*", KERNELS=="*045E:*", MODE="0660", TAG+="uaccess"
+
+# 8BitDo (USB & Bluetooth)
+KERNEL=="hidraw*", ATTRS{idVendor}=="2dc8", MODE="0660", TAG+="uaccess"
+KERNEL=="hidraw*", KERNELS=="*2DC8:*", MODE="0660", TAG+="uaccess"
+
+# Logitech (F310/F710, wheels, gamepads)
+KERNEL=="hidraw*", ATTRS{idVendor}=="046d", MODE="0660", TAG+="uaccess"
+
+# Hori, PowerA, PDP, Razer, Thrustmaster, GameSir, Flydigi, Guillemot, SteelSeries
+KERNEL=="hidraw*", ATTRS{idVendor}=="0f0d", MODE="0660", TAG+="uaccess"
+KERNEL=="hidraw*", ATTRS{idVendor}=="20d6", MODE="0660", TAG+="uaccess"
+KERNEL=="hidraw*", ATTRS{idVendor}=="0e6f", MODE="0660", TAG+="uaccess"
+KERNEL=="hidraw*", ATTRS{idVendor}=="1532", MODE="0660", TAG+="uaccess"
+KERNEL=="hidraw*", ATTRS{idVendor}=="044f", MODE="0660", TAG+="uaccess"
+KERNEL=="hidraw*", ATTRS{idVendor}=="3537", MODE="0660", TAG+="uaccess"
+KERNEL=="hidraw*", ATTRS{idVendor}=="2345", MODE="0660", TAG+="uaccess"
+KERNEL=="hidraw*", ATTRS{idVendor}=="1038", MODE="0660", TAG+="uaccess"
+
+# Google Stadia Controller (Bluetooth & USB)
+KERNEL=="hidraw*", ATTRS{idVendor}=="18d1", ATTRS{idProduct}=="9400", MODE="0660", TAG+="uaccess"
+KERNEL=="hidraw*", KERNELS=="*18D1:9400*", MODE="0660", TAG+="uaccess"
+
+# Steering Wheels & Sim Racing (Lite Star / PCYes W270 / PXN, Moza, Fanatec, Cammus, Asetek, STM/Simagic/VRS)
+KERNEL=="hidraw*", ATTRS{idVendor}=="11ff", MODE="0660", TAG+="uaccess"
+KERNEL=="hidraw*", ATTRS{idVendor}=="346e", MODE="0660", TAG+="uaccess"
+KERNEL=="hidraw*", ATTRS{idVendor}=="0eb7", MODE="0660", TAG+="uaccess"
+KERNEL=="hidraw*", ATTRS{idVendor}=="3416", MODE="0660", TAG+="uaccess"
+KERNEL=="hidraw*", ATTRS{idVendor}=="2433", MODE="0660", TAG+="uaccess"
+KERNEL=="hidraw*", ATTRS{idVendor}=="0483", MODE="0660", TAG+="uaccess"
+
+# Generic USB Gamepads & Adapters (DragonRise, GreenAsia PS2->USB, Mayflash)
+KERNEL=="hidraw*", ATTRS{idVendor}=="0079", MODE="0660", TAG+="uaccess"
+KERNEL=="hidraw*", ATTRS{idVendor}=="0e8f", MODE="0660", TAG+="uaccess"
+KERNEL=="hidraw*", ATTRS{idVendor}=="2f24", MODE="0660", TAG+="uaccess"

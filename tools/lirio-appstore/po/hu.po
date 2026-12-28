@@ -1,0 +1,684 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: lirio-appstore\n"
+"Report-Msgid-Bugs-To: https://github.com/cutefishos\n"
+"POT-Creation-Date: 2026-12-27 17:00+0000\n"
+"PO-Revision-Date: 2026-12-27 17:12+0000\n"
+"Last-Translator: Lírio Linux Translation Team\n"
+"Language-Team: Hungarian\n"
+"Language: hu\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: src/appimage.cpp src/storewindow.cpp
+msgid "Application"
+msgstr "Alkalmazás"
+
+#: src/appimage.cpp
+msgid "Could not open the AppImage file."
+msgstr "Az AppImage fájl nem nyitható meg."
+
+#: src/appimage.cpp
+#, python-brace-format
+msgid "No write permission in {dir}"
+msgstr "Nincs írási jogosultság itt: {dir}"
+
+#: src/appimage.cpp
+msgid "Failed to read the FUSE3 runtime."
+msgstr "A FUSE3 futtatókörnyezet olvasása sikertelen."
+
+#: src/appimage.cpp
+msgid "Write error while saving the AppImage."
+msgstr "Írási hiba az AppImage mentése közben."
+
+#: src/appimage.cpp
+#, python-brace-format
+msgid "Failed to finalize file: {error}"
+msgstr "A fájl véglegesítése sikertelen: {error}"
+
+#: src/appimage.cpp
+msgid "New version"
+msgstr "Új verzió"
+
+#: src/appimage.cpp
+msgid "File not found."
+msgstr "A fájl nem található."
+
+#: src/appimage.cpp
+msgid "File is too small to be an AppImage."
+msgstr "A fájl túl kicsi ahhoz, hogy AppImage legyen."
+
+#: src/appimage.cpp
+msgid "Could not read file."
+msgstr "A fájl nem olvasható."
+
+#: src/appimage.cpp
+msgid "This file is not a valid ELF AppImage."
+msgstr "Ez a fájl nem érvényes ELF AppImage."
+
+#: src/appimage.cpp
+msgid "Only 64-bit (x86_64) AppImages are supported."
+msgstr "Csak 64 bites (x86_64) AppImage fájlok támogatottak."
+
+#: src/appimage.cpp
+msgid "Invalid AppImage ELF header."
+msgstr "Érvénytelen AppImage ELF-fejléc."
+
+#: src/appimage.cpp
+msgid "This binary does not appear to be a valid AppImage."
+msgstr "Ez a bináris fájl nem tűnik érvényes AppImage-nek."
+
+#: src/appimage.cpp
+msgid "AppImage · Converted to FUSE3"
+msgstr "AppImage · FUSE3-ra konvertálva"
+
+#: src/appimage.cpp
+#, python-brace-format
+msgid "Installed at {path}"
+msgstr "Telepítve ide: {path}"
+
+#: src/appimage.cpp
+msgid "Legacy FUSE2 runtime automatically converted to Lírio's native FUSE3."
+msgstr "A régi FUSE2 futtatókörnyezet automatikusan a Lírio natív FUSE3 rendszerére lett konvertálva."
+
+#: src/appimage.cpp
+msgid "Inspecting AppImage…"
+msgstr "AppImage ellenőrzése…"
+
+#: src/appimage.cpp
+msgid "Canceled"
+msgstr "Megszakítva"
+
+#: src/appimage.cpp
+msgid "Converting runtime to FUSE3…"
+msgstr "Futtatókörnyezet konvertálása FUSE3-ra…"
+
+#: src/appimage.cpp
+msgid "Copying application to /Apps/appimage…"
+msgstr "Alkalmazás másolása a /Apps/appimage mappába…"
+
+#: src/appimage.cpp
+msgid "Copying application…"
+msgstr "Alkalmazás másolása…"
+
+#: src/appimage.cpp
+msgid "Extracting icon and menu entry…"
+msgstr "Ikon és menübejegyzés kibontása…"
+
+#: src/appimage.cpp
+msgid "Finalizing installation…"
+msgstr "Telepítés véglegesítése…"
+
+#: src/appimage.cpp src/sidebar.cpp src/storewindow.cpp
+msgid "Installed"
+msgstr "Telepítve"
+
+#: src/appimage.cpp
+msgid "automatic"
+msgstr "automatikus"
+
+#: src/appimage.cpp
+msgid "Static URL"
+msgstr "Statikus URL"
+
+#: src/appimage.cpp src/detail.cpp
+msgid "Not configured"
+msgstr "Nincs beállítva"
+
+#: src/appimage.cpp
+msgid "AppImage not found."
+msgstr "Az AppImage nem található."
+
+#: src/appimage.cpp
+msgid "Downloading update…"
+msgstr "Frissítés letöltése…"
+
+#: src/appimage.cpp
+#, python-brace-format
+msgid "Downloading update ({done} / {total} MB)…"
+msgstr "Frissítés letöltése ({done} / {total} MB)…"
+
+#: src/appimage.cpp
+msgid "Failed to download update."
+msgstr "A frissítés letöltése sikertelen."
+
+#: src/appimage.cpp
+msgid "Applying update…"
+msgstr "Frissítés alkalmazása…"
+
+#: src/detail.cpp
+msgid "Proprietary"
+msgstr "Zárt forráskódú"
+
+#: src/detail.cpp
+msgid "Back"
+msgstr "Vissza"
+
+#: src/detail.cpp
+msgid "Unknown"
+msgstr "Ismeretlen"
+
+#: src/detail.cpp src/installer.cpp src/widgets.cpp
+msgid "Cancel"
+msgstr "Mégse"
+
+#: src/detail.cpp src/widgets.cpp
+msgid "Uninstall"
+msgstr "Eltávolítás"
+
+#: src/detail.cpp
+msgid "About"
+msgstr "Névjegy"
+
+#: src/detail.cpp
+msgid "No description available."
+msgstr "Nem áll rendelkezésre leírás."
+
+#: src/detail.cpp
+msgid "Information"
+msgstr "Információk"
+
+#: src/detail.cpp
+msgid "Developer"
+msgstr "Fejlesztő"
+
+#: src/detail.cpp
+msgid "Category"
+msgstr "Kategória"
+
+#: src/detail.cpp
+msgid "License"
+msgstr "Licenc"
+
+#: src/detail.cpp
+msgid "Identifier"
+msgstr "Azonosító"
+
+#: src/detail.cpp
+msgid "AppImage Updates"
+msgstr "AppImage-frissítések"
+
+#: src/detail.cpp
+#, python-brace-format
+msgid "Current source: {source}"
+msgstr "Jelenlegi forrás: {source}"
+
+#: src/detail.cpp
+msgid "GitHub/GitLab/Codeberg URL or direct link (use * for version)"
+msgstr "GitHub/GitLab/Codeberg URL vagy közvetlen hivatkozás (használj *-ot a verzióhoz)"
+
+#: src/detail.cpp
+msgid "Save"
+msgstr "Mentés"
+
+#: src/detail.cpp src/widgets.cpp
+msgid "Get"
+msgstr "Beszerzés"
+
+#: src/detail.cpp src/widgets.cpp
+msgid "Update"
+msgstr "Frissítés"
+
+#: src/detail.cpp src/widgets.cpp
+msgid "Updating…"
+msgstr "Frissítés…"
+
+#: src/detail.cpp src/installer.cpp src/storewindow.cpp src/widgets.cpp
+msgid "Open"
+msgstr "Megnyitás"
+
+#: src/detail.cpp src/widgets.cpp
+msgid "Installing…"
+msgstr "Telepítés…"
+
+#: src/detail.cpp src/widgets.cpp
+msgid "Removing…"
+msgstr "Eltávolítás…"
+
+#: src/detail.cpp src/widgets.cpp
+msgid "Restart"
+msgstr "Újraindítás"
+
+#: src/detail.cpp src/installer.cpp src/widgets.cpp
+msgid "Try again"
+msgstr "Újra"
+
+#: src/detail.cpp
+msgid "Preparing…"
+msgstr "Előkészítés…"
+
+#: src/flatpak.cpp src/storewindow.cpp
+msgid "Preparing installation…"
+msgstr "Telepítés előkészítése…"
+
+#: src/flatpak.cpp
+msgid "Adding Flatpak repository…"
+msgstr "Flatpak tároló hozzáadása…"
+
+#: src/flatpak.cpp
+msgid "Repository added"
+msgstr "Tároló hozzáadva"
+
+#: src/flatpak.cpp
+msgid "Preparing Flatpak installation…"
+msgstr "Flatpak telepítés előkészítése…"
+
+#: src/flatpak.cpp src/storewindow.cpp
+msgid "Checking update…"
+msgstr "Frissítés keresése…"
+
+#: src/flatpak.cpp src/storewindow.cpp
+msgid "Removing application…"
+msgstr "Alkalmazás eltávolítása…"
+
+#: src/installer.cpp
+msgid "Install Application"
+msgstr "Alkalmazás telepítése"
+
+#: src/installer.cpp
+msgid "Drag the app to Apps to install"
+msgstr "Húzd az alkalmazást az Apps mappába a telepítéshez"
+
+#: src/installer.cpp
+msgid "Install"
+msgstr "Telepítés"
+
+#: src/installer.cpp
+msgid "Invalid AppImage file"
+msgstr "Érvénytelen AppImage fájl"
+
+#: src/installer.cpp
+msgid "Automatic FUSE3 conversion"
+msgstr "Automatikus FUSE3-konverzió"
+
+#: src/installer.cpp
+msgid "Native FUSE3"
+msgstr "Natív FUSE3"
+
+#: src/installer.cpp
+msgid "Flatpak package"
+msgstr "Flatpak csomag"
+
+#: src/installer.cpp
+msgid "Flatpak reference (installs via remote)"
+msgstr "Flatpak hivatkozás (távoli tárolóból települ)"
+
+#: src/installer.cpp
+msgid "Flatpak repository"
+msgstr "Flatpak tároló"
+
+#: src/installer.cpp
+msgid "Unsupported format"
+msgstr "Nem támogatott formátum"
+
+#: src/installer.cpp
+msgid "Use .AppImage, .flatpak, .flatpakref, or .flatpakrepo files."
+msgstr "Használj .AppImage, .flatpak, .flatpakref vagy .flatpakrepo fájlokat."
+
+#: src/installer.cpp
+#, python-brace-format
+msgid "Install {name}"
+msgstr "{name} telepítése"
+
+#: src/installer.cpp
+msgid "Starting installation…"
+msgstr "Telepítés indítása…"
+
+#: src/installer.cpp
+#, python-brace-format
+msgid "{name} installed"
+msgstr "{name} telepítve"
+
+#: src/installer.cpp
+msgid "Installed in /Apps/appimage (FUSE3)"
+msgstr "Telepítve a /Apps/appimage mappába (FUSE3)"
+
+#: src/installer.cpp
+msgid "Installed in /Apps/appimage"
+msgstr "Telepítve a /Apps/appimage mappába"
+
+#: src/installer.cpp
+msgid "Failed to install AppImage."
+msgstr "Az AppImage telepítése sikertelen."
+
+#: src/installer.cpp
+msgid "Flatpak application installed successfully"
+msgstr "A Flatpak alkalmazás sikeresen telepítve"
+
+#: src/installer.cpp
+msgid "Installation canceled"
+msgstr "Telepítés megszakítva"
+
+#: src/installer.cpp
+#, python-brace-format
+msgid "Installation failed (exit code {code})"
+msgstr "A telepítés sikertelen (kilépési kód: {code})"
+
+#: src/installer.cpp
+msgid "Drag the icon to Apps or click Install"
+msgstr "Húzd az ikont az Apps mappába, vagy kattints a Telepítés gombra"
+
+#: src/installer.cpp
+msgid "Close"
+msgstr "Bezárás"
+
+#: src/installer.cpp
+msgid "Done"
+msgstr "Kész"
+
+#: src/sidebar.cpp
+msgid "CATEGORIES"
+msgstr "KATEGÓRIÁK"
+
+#: src/sidebar.cpp
+msgid "Search"
+msgstr "Keresés"
+
+#: src/sidebar.cpp src/storewindow.cpp
+msgid "Discover"
+msgstr "Felfedezés"
+
+#: src/sidebar.cpp src/storewindow.cpp
+msgid "Operations"
+msgstr "Műveletek"
+
+#: src/sidebar.cpp src/storewindow.cpp
+msgid "Updates"
+msgstr "Frissítések"
+
+#: src/sidebar.cpp
+msgid "Office"
+msgstr "Iroda"
+
+#: src/sidebar.cpp
+msgid "Internet"
+msgstr "Internet"
+
+#: src/sidebar.cpp
+msgid "Multimedia"
+msgstr "Multimédia"
+
+#: src/sidebar.cpp
+msgid "Games"
+msgstr "Játékok"
+
+#: src/sidebar.cpp
+msgid "Graphics"
+msgstr "Grafika"
+
+#: src/sidebar.cpp
+msgid "Development"
+msgstr "Fejlesztés"
+
+#: src/sidebar.cpp
+msgid "Education"
+msgstr "Oktatás"
+
+#: src/sidebar.cpp
+msgid "Science"
+msgstr "Tudomány"
+
+#: src/sidebar.cpp src/storewindow.cpp
+msgid "System"
+msgstr "Rendszer"
+
+#: src/sidebar.cpp
+msgid "Utilities"
+msgstr "Segédprogramok"
+
+#: src/storewindow.cpp
+msgid "Applications"
+msgstr "Alkalmazások"
+
+#: src/storewindow.cpp data/lirio-appstore.desktop
+msgid "App Store"
+msgstr "Alkalmazásbolt"
+
+#: src/storewindow.cpp
+msgid "Operation failed — click Try again"
+msgstr "A művelet sikertelen — kattints az Újra gombra"
+
+#: src/storewindow.cpp
+msgid "Operating system • Slot A/B/C"
+msgstr "Operációs rendszer • A/B/C partíció"
+
+#: src/storewindow.cpp
+msgid "Runtime"
+msgstr "Futtatókörnyezet"
+
+#: src/storewindow.cpp
+msgid "User"
+msgstr "Felhasználó"
+
+#: src/storewindow.cpp
+msgid "Install package (.AppImage / .flatpak)"
+msgstr "Csomag telepítése (.AppImage / .flatpak)"
+
+#: src/storewindow.cpp
+msgid "Applications (*.AppImage, *.flatpak, *.flatpakref, *.flatpakrepo)"
+msgstr "Alkalmazások (*.AppImage, *.flatpak, *.flatpakref, *.flatpakrepo)"
+
+#: src/storewindow.cpp
+msgid "Unsupported format. Use .AppImage, .flatpak, or .flatpakref."
+msgstr "Nem támogatott formátum. Használj .AppImage, .flatpak vagy .flatpakref fájlt."
+
+#: src/storewindow.cpp
+msgid "Featured"
+msgstr "Kiemelt"
+
+#: src/storewindow.cpp
+msgid "Trending"
+msgstr "Népszerű"
+
+#: src/storewindow.cpp
+msgid "Operation canceled"
+msgstr "Művelet megszakítva"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "{name} was removed"
+msgstr "{name} eltávolítva"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Could not remove {name}"
+msgstr "{name} eltávolítása sikertelen"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Removing {name}…"
+msgstr "{name} eltávolítása…"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Update ready ({version}) — restart to apply"
+msgstr "Frissítés kész ({version}) — indítsd újra az alkalmazáshoz"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "System update ({current} → {available})"
+msgstr "Rendszerfrissítés ({current} → {available})"
+
+#: src/storewindow.cpp
+msgid "New atomic Lírio Linux image written to an inactive A/B/C slot. Your current system stays intact and the update takes effect after restarting."
+msgstr "Az új atomi Lírio Linux lemezkép egy inaktív A/B/C partícióra kerül. A jelenlegi rendszered érintetlen marad, és a frissítés újraindítás után lép életbe."
+
+#: src/storewindow.cpp
+msgid "Flatpak Runtime"
+msgstr "Flatpak futtatókörnyezet"
+
+#: src/storewindow.cpp
+msgid "Flatpak environment component used by installed applications. Updating it brings security fixes and compatibility improvements."
+msgstr "A telepített alkalmazások által használt Flatpak környezeti összetevő. A frissítése biztonsági javításokat és kompatibilitási fejlesztéseket hoz."
+
+#: src/storewindow.cpp
+msgid "Flatpak Application"
+msgstr "Flatpak alkalmazás"
+
+#: src/storewindow.cpp
+msgid "Update published on Flathub."
+msgstr "Frissítés közzétéve a Flathubon."
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Installing {name}…"
+msgstr "{name} telepítése…"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "{name} was installed"
+msgstr "{name} telepítve"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Could not install {name}"
+msgstr "{name} telepítése sikertelen"
+
+#: src/storewindow.cpp
+msgid ""
+"Flatpak catalogue not found.\n"
+"Run `flatpak update --appstream flathub`."
+msgstr ""
+"A Flatpak katalógus nem található.\n"
+"Futtasd a `flatpak update --appstream flathub` parancsot."
+
+#: src/storewindow.cpp
+msgid "No applications installed yet."
+msgstr "Még nincsenek telepített alkalmazások."
+
+#: src/storewindow.cpp
+msgid "Install file…"
+msgstr "Telepítés fájlból…"
+
+#: src/storewindow.cpp
+msgid "No operations in progress."
+msgstr "Nincs folyamatban lévő művelet."
+
+#: src/storewindow.cpp
+msgid "Everything is up to date."
+msgstr "Minden naprakész."
+
+#: src/storewindow.cpp
+msgid "Checking for updates…"
+msgstr "Frissítések keresése…"
+
+#: src/storewindow.cpp
+msgid "Checking…"
+msgstr "Ellenőrzés…"
+
+#: src/storewindow.cpp
+msgid "Refresh"
+msgstr "Frissítés"
+
+#: src/storewindow.cpp
+msgid "Update all"
+msgstr "Összes frissítése"
+
+#: src/storewindow.cpp src/sysupdate.cpp
+msgid "Authenticating system update…"
+msgstr "Rendszerfrissítés hitelesítése…"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Updating {name}…"
+msgstr "{name} frissítése…"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "{name} ready! Restart your computer to apply."
+msgstr "{name} elkészült! Indítsd újra a számítógépet az alkalmazáshoz."
+
+#: src/storewindow.cpp
+msgid "Could not update the system"
+msgstr "A rendszer frissítése sikertelen"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "{name} was updated"
+msgstr "{name} frissítve"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Could not update {name}"
+msgstr "{name} frissítése sikertelen"
+
+#: src/storewindow.cpp
+msgid "No applications in this category."
+msgstr "Nincsenek alkalmazások ebben a kategóriában."
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Results in {category} for “{query}”"
+msgstr "Találatok a(z) {category} kategóriában erre: „{query}”"
+
+#: src/storewindow.cpp
+msgid "Nothing found in this category."
+msgstr "Nincs találat ebben a kategóriában."
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Results for “{query}”"
+msgstr "Találatok erre: „{query}”"
+
+#: src/storewindow.cpp
+msgid "Nothing found."
+msgstr "Nincs találat."
+
+#: src/storewindow.cpp
+msgid "No connection to Flathub. Try again in a moment."
+msgstr "Nincs kapcsolat a Flathubbal. Próbáld újra egy pillanat múlva."
+
+#: src/storewindow.cpp
+msgid "Update source removed"
+msgstr "Frissítési forrás eltávolítva"
+
+#: src/storewindow.cpp
+msgid "Update source saved"
+msgstr "Frissítési forrás mentve"
+
+#: src/storewindow.cpp
+msgid "Could not save update source"
+msgstr "A frissítési forrás mentése sikertelen"
+
+#: data/lirio-appstore.desktop
+msgid "Application Store"
+msgstr "Alkalmazásbolt"
+
+#: data/lirio-appstore.desktop
+msgid "Install and manage Flatpak and AppImage applications"
+msgstr "Flatpak és AppImage alkalmazások telepítése és kezelése"
+
+msgid "Resolving shared libraries ({count} missing)…"
+msgstr "Megosztott könyvtárak feloldása ({count} hiányzik)…"
+
+msgid "Looking up libraries in Debian repository…"
+msgstr "Könyvtárak keresése a Debian tárolóban…"
+
+msgid "Downloading runtime library {pkg}…"
+msgstr "{pkg} futtatókönyvtár letöltése…"
+
+msgid "Just me"
+msgstr "Csak nekem"
+
+msgid "All users"
+msgstr "Minden felhasználónak"
+
+msgid "Authenticating system-wide installation…"
+msgstr "Rendszerszintű telepítés hitelesítése…"
+
+msgid "Administrator authentication canceled or failed."
+msgstr "A rendszergazdai hitelesítés megszakadt vagy sikertelen."
+
+msgid "Installed for all users"
+msgstr "Minden felhasználónak telepítve"
+
+msgid "Installed for all users (FUSE3)"
+msgstr "Minden felhasználónak telepítve (FUSE3)"
+
+msgid "Installed for your user"
+msgstr "Csak a felhasználódnak telepítve"
+
+msgid "Installed for your user (FUSE3)"
+msgstr "Csak a felhasználódnak telepítve (FUSE3)"

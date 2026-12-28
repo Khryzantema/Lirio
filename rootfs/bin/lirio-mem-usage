@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Prints actual allocated RAM usage for fastfetch (htop/free formula):
+# MemTotal - MemFree - Buffers - (Cached - Shmem) - SReclaimable
+# Counts apps, tmpfs, slab, PageTables, and GPU/kernel allocations,
+# while excluding reclaimable disk cache and MemAvailable watermarks.
+awk '
+/^MemTotal:/     { total = $2 }
+/^MemFree:/      { free = $2 }
+/^Buffers:/      { buf = $2 }
+/^Cached:/       { cached = $2 }
+/^Shmem:/        { shmem = $2 }
+/^SReclaimable:/ { srecl = $2 }
+END {
+    cache = cached + srecl
+    recl = free + buf + (cache > shmem ? cache - shmem : 0)
+    used = (total > recl) ? (total - recl) : 0
+    pct = (total > 0) ? int((used * 100 / total) + 0.5) : 0
+    if (used >= 1048576)
+        printf "%.2f GiB / %.2f GiB (%d%%)\n", used / 1048576, total / 1048576, pct
+    else
+        printf "%.0f MiB / %.2f GiB (%d%%)\n", used / 1024, total / 1048576, pct
+}
+' /proc/meminfo

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Raven-Lírio
+GenericName=Windows Application Runtime
+Comment=Run Windows .exe and .msi applications natively on Lírio Linux
+Exec=raven-lirio-open %f
+Icon=application-x-executable
+Terminal=false
+NoDisplay=true
+MimeType=application/vnd.microsoft.portable-executable;application/x-ms-dos-executable;application/x-msdownload;application/x-dosexec;application/x-msi;
+Categories=System;Emulator;

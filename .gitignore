@@ -1,0 +1,14 @@
+out/
+*.img
+*.qcow2
+*.iso
+*.erofs
+*.tar.*
+aplicar-lirio-hide.sh
+.agents/*
+!.agents/skills/
+
+# build artifacts
+tools/*/build/
+tools/*/target/
+*.zip

@@ -1,0 +1,13 @@
+[Unit]
+Description=Scale vm.watermark_scale_factor by total RAM for Lírio Linux
+DefaultDependencies=no
+After=systemd-sysctl.service
+Before=sysinit.target
+
+[Service]
+Type=oneshot
+ExecStart=/System/bin/lirio-mem-tuning
+RemainAfterExit=yes
+
+[Install]
+WantedBy=sysinit.target

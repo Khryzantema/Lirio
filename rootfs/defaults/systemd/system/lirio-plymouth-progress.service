@@ -1,0 +1,17 @@
+[Unit]
+Description=Feed real systemd boot progress to Plymouth
+DefaultDependencies=no
+After=plymouth-start.service
+Before=plymouth-quit.service plymouth-quit-wait.service
+ConditionKernelCommandLine=splash
+ConditionKernelCommandLine=!plymouth.enable=0
+ConditionVirtualization=!container
+
+[Service]
+Type=simple
+ExecStart=/System/Binaries/lirio-plymouth-progress
+StandardOutput=null
+StandardError=null
+
+[Install]
+WantedBy=sysinit.target

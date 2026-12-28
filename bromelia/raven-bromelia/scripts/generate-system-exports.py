@@ -1,0 +1,203 @@
+#!/usr/bin/env python3
+"""Generate native/nt/system_exports.inc: the public export names of Windows system libraries.
+
+Names come from the import libraries shipped with mingw-w64 (public-domain/ZPL headers and
+definition files), so Raven never copies a Windows binary or another runtime's source.
+
+usage: generate-system-exports.py OUTPUT.inc [ARGUMENTS.inc]
+
+With a second path it also writes the stdcall argument words of every function, read from the decorated symbol names (_Name@bytes) of the
+32-bit import libraries.
+"""
+
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+LIBRARIES = """advapi32 bcrypt comctl32 comdlg32 crypt32 dbghelp dwmapi gdi32 imm32 kernel32 ole32 oleaut32 psapi
+sensapi setupapi shell32 shlwapi user32 uxtheme version wininet winmm wintrust ws2_32 wsock32
+bcryptprimitives cfgmgr32 dhcpcsvc dnsapi hid imagehlp iphlpapi ntdll ktmw32 msimg32 mswsock ncrypt netapi32 opengl32 glu32 powrprof pdh runtimeobject winspool ravenhost secur32 shcore userenv wevtapi winhttp wtsapi32
+atlthunk oleacc odbccp32 usp10 sfc dsound combase wer uiautomationcore lz32 loadperf mpr shfolder wldap32 oledlg normaliz slc sppc rstrtmgr wintypes
+security sspicli ntdsapi activeds httpapi msacm32 mscms rasapi32 xinput1_1 xinput1_2 xinput1_3 xinput1_4 xinput9_1_0 xinputuap win32u""".split()
+# Real exports whose names begin with an underscore, which the generic filter drops.
+# The interlocked functions are compiler intrinsics in the import libraries, yet kernel32 exports them and programs import them by name.
+# The address waits live in kernelbase on Windows and in no kernel32 import library; Raven publishes them from kernel32 as its 32-bit side does.
+INTERLOCKED = {"InterlockedIncrement": 1, "InterlockedDecrement": 1, "InterlockedExchange": 2, "InterlockedExchangeAdd": 2,
+               "InterlockedCompareExchange": 3, "InterlockedCompareExchange64": 5}
+EXTRA = {"runtimeobject": ["RoActivateInstance", "RoGetActivationFactory", "RoInitialize", "RoUninitialize", "RoOriginateError", "RoOriginateErrorW",
+                           "RoGetAgileReference", "RoRegisterActivationFactories", "RoRevokeActivationFactories", "RoGetApartmentIdentifier"], "ws2_32": ["__WSAFDIsSet", "AcceptEx", "ConnectEx", "DisconnectEx", "GetAcceptExSockaddrs", "WSARecvMsg"], "wsock32": ["__WSAFDIsSet"], "comctl32": ["_TrackMouseEvent"], "kernel32": ["QueryUnbiasedInterruptTimePrecise", "QueryInterruptTimePrecise", "_hread", "_hwrite", "_lclose", "_lcreat", "_llseek", "_lopen", "_lread", "_lwrite", "FlsGetValue2", "__C_specific_handler", "_local_unwind", "WaitOnAddress", "WakeByAddressSingle", "WakeByAddressAll", *INTERLOCKED]}
+# The file functions of fileapifromapp.h, which kernel32 publishes for apps of the Windows Runtime; no import library has them.
+FROM_APP = {"CopyFileFromAppW": 3, "CreateDirectoryFromAppW": 2, "CreateFile2FromAppW": 5, "CreateFileFromAppW": 7, "DeleteFileFromAppW": 1,
+            "FindFirstFileExFromAppW": 6, "GetFileAttributesExFromAppW": 3, "MoveFileFromAppW": 2, "RemoveDirectoryFromAppW": 1,
+            "ReplaceFileFromAppW": 6, "SetFileAttributesFromAppW": 2}
+# The memory functions of apps of the Windows Runtime and the gaming device query, which kernel32 serves here; no import library has them.
+APP_MEMORY = {"VirtualAllocFromApp": 4, "VirtualProtectFromApp": 4, "GetGamingDeviceModelInformation": 1}
+# What kernelbase publishes and no import library has: whether developer mode is on, ending the process when memory runs out, the
+# PathCch functions, whether two handles stand for one object, whether an API set is served, and the package queries of apps.
+KERNELBASE = {"IsDeveloperModeEnabled": 1, "TerminateProcessOnMemoryExhaustion": 1, "PathCchAddExtension": 3, "PathCchFindExtension": 3,
+              "PathCchRemoveExtension": 2, "PathCchRenameExtension": 3, "PathCchAppend": 3, "PathCchCombine": 4, "PathCchRemoveFileSpec": 2,
+              "CompareObjectHandles": 2, "IsApiSetImplemented": 1, "GetEffectivePackageStatusForUserSid": 3, "GetSystemMetadataPathForPackage": 3}
+EXTRA_WORDS = {"kernel32": {**INTERLOCKED, **FROM_APP, **APP_MEMORY, **KERNELBASE, "FlsGetValue2": 1, "WaitOnAddress": 4, "WakeByAddressSingle": 1, "WakeByAddressAll": 1, "QueryUnbiasedInterruptTimePrecise": 1, "QueryInterruptTimePrecise": 1}, "ws2_32": {"__WSAFDIsSet": 2, "AcceptEx": 8, "ConnectEx": 7, "DisconnectEx": 4, "GetAcceptExSockaddrs": 8, "WSARecvMsg": 5}, "wsock32": {"__WSAFDIsSet": 2}}
+# sfc.dll has no 32-bit import library in mingw-w64: its argument words are listed here, with the catalog functions it publishes by number
+# only.
+EXTRA["kernel32"] = sorted({*EXTRA["kernel32"], *FROM_APP, *APP_MEMORY, *KERNELBASE})
+EXTRA["sfc"] = ["SfpDeleteCatalog", "SfpInstallCatalog"]
+# ntdll's C runtime string functions, which no import library defines; they are cdecl, so they have no argument words.
+EXTRA["ntdll"] = ["_wcsicmp", "iswspace", "strcpy_s", "wcslen", "wcsncmp"]
+EXTRA_WORDS["sfc"] = {"SfpDeleteCatalog": 1, "SfpInstallCatalog": 2, "SRSetRestorePoint": 2, "SRSetRestorePointA": 2, "SRSetRestorePointW": 2, "SfcGetNextProtectedFile": 2, "SfcIsFileProtected": 2,
+                      "SfcWLEventLogoff": 1, "SfcWLEventLogon": 1, "SfpVerifyFile": 3}
+# uxtheme.dll's dark mode functions have numbers and no names, and Windows does not document them; the names and argument words are
+# those public dark mode write-ups give them.
+UXTHEME_DARK = {"RefreshImmersiveColorPolicyState": 0, "GetIsImmersiveColorUsingHighContrast": 1, "ShouldAppsUseDarkMode": 0,
+                "AllowDarkModeForWindow": 2, "SetPreferredAppMode": 1, "FlushMenuThemes": 0, "IsDarkModeAllowedForWindow": 1,
+                "ShouldSystemUseDarkMode": 0, "IsDarkModeAllowedForApp": 0}
+# OpenThemeDataForDpi is documented in uxtheme.h since Windows 10 1703 and missing from the mingw-w64 import library.
+UXTHEME_DOCUMENTED = {"OpenThemeDataForDpi": 3}
+EXTRA["uxtheme"] = sorted({**UXTHEME_DARK, **UXTHEME_DOCUMENTED})
+EXTRA_WORDS["uxtheme"] = {**UXTHEME_DARK, **UXTHEME_DOCUMENTED}
+# loadperf.dll has no 32-bit import library in mingw-w64 either.
+EXTRA_WORDS["loadperf"] = {"LoadPerfCounterTextStringsA": 2, "LoadPerfCounterTextStringsW": 2, "UnloadPerfCounterTextStringsA": 2,
+                           "UnloadPerfCounterTextStringsW": 2, "InstallPerfDllA": 3, "InstallPerfDllW": 3, "UpdatePerfNameFilesA": 4,
+                           "UpdatePerfNameFilesW": 4, "SetServiceAsTrustedA": 2, "SetServiceAsTrustedW": 2, "BackupPerfRegistryToFileW": 2,
+                           "RestorePerfRegistryFromFileW": 2}
+# user32's private entries that WinUI's input libraries look up by number, with the words their 32-bit callers push.
+USER32_PRIVATE = {"IsShellManagedWindow": 1, "Ordinal2503": 6, "Ordinal2505": 2, "Ordinal2546": 1, "Ordinal2557": 3, "Ordinal2561": 0,
+                  "Ordinal2582": 1}
+EXTRA["user32"] = sorted(USER32_PRIVATE)
+EXTRA_WORDS["user32"] = USER32_PRIVATE
+# Libraries whose file does not end in .dll.
+FILE_NAMES = {"winspool": "winspool.drv"}
+DIRECTORY = Path("/usr/x86_64-w64-mingw32/lib")
+DIRECTORY32 = Path("/usr/i686-w64-mingw32/lib")
+
+
+# Libraries whose names are listed here rather than read from an import library: the host services Raven's own components import, and
+# Windows libraries mingw-w64 ships no import library for.
+NAMES_ONLY = {"ravenhost": ["RavenFontClose", "RavenFontGlyphs", "RavenFontInfo", "RavenFontMetrics", "RavenFontName", "RavenFontOpen",
+                            "RavenFontOutline", "RavenFontRender", "RavenFontScan", "RavenFontTable", "RavenTrace", "RavenCanvasBatch", "RavenCanvasBounds", "RavenCanvasChanged", "RavenCanvasCreate",
+                            "RavenCanvasDestroy", "RavenCanvasDraw", "RavenCanvasPixels", "RavenCanvasSize", "RavenPathCombine", "RavenPathWiden",
+                            "RavenShaderRequest", "RavenShaderResult", "RavenShaderRelease",
+                            "RavenGrantPath", "RavenSandboxRead", "RavenSandboxWrite", "RavenSandboxLog", "RavenSnapshotList", "RavenSnapshotTake", "RavenSnapshotRestore", "RavenSnapshotDelete", "RavenHostOpen", "RavenHostApps", "RavenAppList", "RavenAppDiscard",
+                            "RavenAudioOpen", "RavenAudioSetEvent", "RavenAudioStart", "RavenAudioStop", "RavenAudioReset", "RavenAudioClose", "RavenLinkMap", "RavenLinkWait", "RavenLinkWake", "RavenEmbedWindow", "RavenNotify", "RavenInputRead", "RavenWmaDecode",
+                            "RavenActivationUri", "RavenCreateSharedVisual", "RavenPublishPackage", "RavenVerifyPackageSignature", "RavenWinRTClassLibrary"]}
+# win32u.dll, the calls into the window manager's kernel side, has no import library in mingw-w64: the private calls programs look up.
+NAMES_ONLY["win32u"] = ["NtCreateCompositionInputSink"]
+# atlthunk.dll, the window procedure thunks of Windows 10, has no import library in mingw-w64; its four functions are listed here.
+NAMES_ONLY["atlthunk"] = ["AtlThunk_AllocateData", "AtlThunk_DataToCode", "AtlThunk_FreeData", "AtlThunk_InitData"]
+# The Windows Runtime's strings, which combase.dll exports and runtimeobject.dll and its API sets pass on.
+WINRT_STRING_WORDS = {"WindowsCompareStringOrdinal": 3, "WindowsConcatString": 3, "WindowsCreateString": 3, "WindowsCreateStringReference": 4,
+                      "WindowsDeleteString": 1, "WindowsDeleteStringBuffer": 1, "WindowsDuplicateString": 2, "WindowsGetStringLen": 1,
+                      "WindowsGetStringRawBuffer": 2, "WindowsInspectString": 6, "WindowsIsStringEmpty": 1, "WindowsPreallocateStringBuffer": 3,
+                      "WindowsPromoteStringBuffer": 2, "WindowsReplaceString": 4, "WindowsStringHasEmbeddedNull": 2, "WindowsSubstring": 3,
+                      "WindowsSubstringWithSpecifiedLength": 4, "WindowsTrimStringEnd": 3, "WindowsTrimStringStart": 3}
+# combase.dll, Windows' COM and Windows Runtime base, has no import library in mingw-w64: the functions programs and the .NET runtime take from it.
+COMBASE_WORDS = {"CLSIDFromString": 2, "CoCreateFreeThreadedMarshaler": 2, "CoCreateGuid": 1, "CoCreateInstance": 5, "CoDecrementMTAUsage": 1, "CoGetApartmentType": 2,
+                 "CoGetMalloc": 2, "CoIncrementMTAUsage": 1, "CoInitializeEx": 2, "CoTaskMemAlloc": 1, "CoTaskMemFree": 1, "CoTaskMemRealloc": 2,
+                 "CoUninitialize": 0, "GetErrorInfo": 2, "RoActivateInstance": 2, "RoFailFastWithErrorContext": 1,
+                 "RoFailFastWithErrorContextInternal2": 3, "RoGetActivationFactory": 3,
+                 "RoGetParameterizedTypeInstanceIID": 5, "RoInitialize": 1, "RoOriginateError": 2, "RoOriginateErrorW": 3,
+                 "RoOriginateLanguageException": 3, "RoParseTypeName": 3, "RoResolveNamespace": 8, "RoUninitialize": 0, "SetErrorInfo": 2,
+                 "StringFromGUID2": 3, "WindowsCompareStringOrdinal": 3, "WindowsCreateString": 3, "WindowsCreateStringReference": 4,
+                 "WindowsDeleteString": 1, "WindowsDuplicateString": 2, "WindowsGetStringLen": 1, "WindowsGetStringRawBuffer": 2,
+                 "WindowsIsStringEmpty": 1}
+COMBASE_WORDS.update(WINRT_STRING_WORDS)
+# The Windows Runtime's error of a thread, which raven-shell.dll keeps.
+COMBASE_WORDS.update({"GetRestrictedErrorInfo": 1, "SetRestrictedErrorInfo": 1, "RoClearError": 0})
+NAMES_ONLY["combase"] = sorted(COMBASE_WORDS)
+# slc.dll, the software licensing client, has no import library in mingw-w64: the documented queries of Windows policy values.
+SLC_WORDS = {"SLGetWindowsInformation": 4, "SLGetWindowsInformationDWORD": 2}
+NAMES_ONLY["slc"] = sorted(SLC_WORDS)
+# sppc.dll, the Software Protection Platform client, has no import library in mingw-w64 either: the documented functions over the
+# licenses and policies it keeps.
+SPPC_WORDS = {"SLClose": 1, "SLConsumeRight": 5, "SLGetApplicationInformation": 6, "SLGetApplicationPolicy": 5,
+              "SLGetAuthenticationResult": 3, "SLGetInstalledProductKeyIds": 4, "SLGetLicense": 4, "SLGetLicenseFileId": 4,
+              "SLGetLicenseInformation": 6, "SLGetLicensingStatusInformation": 6, "SLGetPKeyId": 6, "SLGetPKeyInformation": 6, "SLGetPolicyInformation": 5,
+              "SLGetPolicyInformationDWORD": 3, "SLGetProductSkuInformation": 6, "SLGetSLIDList": 6, "SLGetServiceInformation": 5,
+              "SLInstallLicense": 4, "SLInstallProofOfPurchase": 6, "SLLoadApplicationPolicies": 4, "SLOpen": 1,
+              "SLPersistApplicationPolicies": 3, "SLDepositOfflineConfirmationId": 4, "SLGenerateOfflineInstallationId": 3, "SLReArm": 4,
+              "SLSetAuthenticationData": 3, "SLUninstallLicense": 2, "SLUninstallProofOfPurchase": 2, "SLUnloadApplicationPolicies": 2}
+# Programs look for SLDepositMigrationBlob as the sign of a current platform, and for SLRegisterPlugin and SLPersistRTSPayloadOverride
+# with the rest of the client. Windows documents neither them nor their arguments, so they have no argument words.
+NAMES_ONLY["sppc"] = sorted([*SPPC_WORDS, "SLDepositMigrationBlob", "SLPersistRTSPayloadOverride", "SLRegisterPlugin"])
+# wintypes.dll, which resolves Windows Runtime type names to their metadata files, has no import library in mingw-w64: the functions
+# the .NET runtime loads from it by name.
+WINTYPES_WORDS = {"RoGetMetaDataFile": 5, "RoIsApiContractMajorVersionPresent": 3, "RoIsApiContractPresent": 4, "RoParseTypeName": 3,
+                  "RoResolveNamespace": 8}
+NAMES_ONLY["wintypes"] = sorted(WINTYPES_WORDS)
+NAMES_ONLY_WORDS = {**COMBASE_WORDS, **WINTYPES_WORDS, **SLC_WORDS, **SPPC_WORDS, "NtCreateCompositionInputSink": 2, "AtlThunk_AllocateData": 0, "AtlThunk_DataToCode": 1, "AtlThunk_FreeData": 1, "AtlThunk_InitData": 3, "RavenFontClose": 1, "RavenFontGlyphs": 4, "RavenFontInfo": 2, "RavenFontMetrics": 3, "RavenFontName": 4, "RavenFontOpen": 3,
+                    "RavenFontOutline": 4, "RavenFontRender": 10, "RavenFontScan": 2, "RavenFontTable": 5, "RavenTrace": 1,
+                    "RavenCanvasBatch": 2, "RavenCanvasBounds": 2, "RavenCanvasChanged": 3, "RavenCanvasCreate": 2, "RavenCanvasDestroy": 1, "RavenCanvasDraw": 4, "RavenCanvasPixels": 8, "RavenCanvasSize": 2, "RavenPathCombine": 8, "RavenPathWiden": 7,
+                    "RavenShaderRequest": 2, "RavenShaderResult": 4, "RavenShaderRelease": 1, "RavenNotify": 3,
+                    "RavenGrantPath": 2, "RavenSandboxRead": 2, "RavenSandboxWrite": 1, "RavenSandboxLog": 2, "RavenSnapshotList": 2, "RavenSnapshotTake": 1, "RavenSnapshotRestore": 1, "RavenSnapshotDelete": 1, "RavenHostOpen": 1, "RavenHostApps": 2, "RavenAppList": 2, "RavenAppDiscard": 1,
+                    "RavenAudioOpen": 6, "RavenAudioSetEvent": 2, "RavenAudioStart": 1, "RavenAudioStop": 1, "RavenAudioReset": 1, "RavenAudioClose": 1,
+                    "RavenLinkMap": 1, "RavenLinkWait": 3, "RavenLinkWake": 1, "RavenEmbedWindow": 2, "RavenInputRead": 4, "RavenWmaDecode": 5,
+                    "RavenActivationUri": 2, "RavenCreateSharedVisual": 1, "RavenPublishPackage": 2, "RavenVerifyPackageSignature": 5, "RavenWinRTClassLibrary": 3}
+
+
+def exports(library):
+    if library in NAMES_ONLY:
+        return sorted(NAMES_ONLY[library])
+    output = subprocess.run(["x86_64-w64-mingw32-nm", "-g", "--defined-only", str(DIRECTORY / f"lib{library}.a")],
+                            check=True, capture_output=True, text=True).stdout
+    names = set()
+    for line in output.splitlines():
+        parts = line.split()
+        if len(parts) == 3 and parts[1] in "TD" and not parts[2].startswith(("_", ".")) and "@" not in parts[2]:
+            names.add(parts[2])
+    return sorted(names | set(EXTRA.get(library, [])))
+
+
+def stdcall_words(library):
+    """Argument words by function name from the decorated symbols of the 32-bit import library (_Name@bytes)."""
+    if library in NAMES_ONLY:
+        return {name: NAMES_ONLY_WORDS[name] for name in NAMES_ONLY[library] if name in NAMES_ONLY_WORDS}
+    archive = DIRECTORY32 / f"lib{library}.a"
+    output = subprocess.run(["i686-w64-mingw32-nm", "-g", "--defined-only", str(archive)], check=True, capture_output=True,
+                            text=True).stdout if archive.exists() else ""
+    words = {}
+    for line in output.splitlines():
+        parts = line.split()
+        if len(parts) == 3 and parts[1] in "TD":
+            match = re.fullmatch(r"_(\w+)@(\d+)", parts[2])
+            if match and int(match.group(2)) % 4 == 0:
+                words[match.group(1)] = int(match.group(2)) // 4
+    for name, count in EXTRA_WORDS.get(library, {}).items():
+        words.setdefault(name, count)
+    return words
+
+
+def main():
+    out = ["// Generated by scripts/generate-system-exports.py from mingw-w64 import libraries. Do not edit.\n"]
+    for library in LIBRARIES:
+        names = exports(library)
+        out.append(f'static constexpr std::string_view {library}_exports[]{{\n')
+        for start in range(0, len(names), 6):
+            out.append("\t" + ",".join(f'"{name}"' for name in names[start:start + 6]) + ",\n")
+        out.append("};\n")
+    out.append("static constexpr std::pair<std::string_view, std::span<const std::string_view>> libraries[]{\n")
+    for library in LIBRARIES:
+        out.append(f'\t{{"{FILE_NAMES.get(library, library + ".dll")}", {library}_exports}},\n')
+    out.append("};\n")
+    Path(sys.argv[1]).write_text("".join(out))
+    if len(sys.argv) > 2:
+        arguments = ["// Generated by scripts/generate-system-exports.py from the mingw-w64 32-bit import libraries. Do not edit.\n"]
+        tables = []
+        for library in LIBRARIES:
+            words = stdcall_words(library)
+            if not words:
+                continue
+            tables.append(library)
+            arguments.append(f'static constexpr std::pair<std::string_view, uint8_t> {library}_words[]{{\n')
+            items = sorted(words.items())
+            for start in range(0, len(items), 6):
+                arguments.append("\t" + ",".join(f'{{"{name}",{count}}}' for name, count in items[start:start + 6]) + ",\n")
+            arguments.append("};\n")
+        arguments.append("static constexpr std::pair<std::string_view, std::span<const std::pair<std::string_view, uint8_t>>> argument_tables[]{\n")
+        for library in tables:
+            arguments.append(f'\t{{"{FILE_NAMES.get(library, library + ".dll")}", {library}_words}},\n')
+        arguments.append("};\n")
+        Path(sys.argv[2]).write_text("".join(arguments))
+
+
+main()

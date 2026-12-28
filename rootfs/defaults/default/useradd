@@ -1,0 +1,8 @@
+# Padrões do useradd no Lírio (homes em /Users e shell fish)
+GROUP=100
+HOME=/Users
+INACTIVE=-1
+EXPIRE=
+SHELL=/System/bin/fish
+SKEL=/etc/skel
+CREATE_MAIL_SPOOL=no

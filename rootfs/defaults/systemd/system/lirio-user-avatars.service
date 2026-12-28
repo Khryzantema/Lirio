@@ -1,0 +1,11 @@
+[Unit]
+Description=Assign default random Cutefish avatars to users without one
+Before=cutefish-dm.service accounts-daemon.service
+After=local-fs.target systemd-tmpfiles-setup.service
+
+[Service]
+Type=oneshot
+ExecStart=/System/Binaries/lirio-user-avatars
+
+[Install]
+WantedBy=multi-user.target

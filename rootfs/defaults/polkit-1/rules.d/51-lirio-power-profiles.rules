@@ -1,0 +1,9 @@
+// Allow local active users to switch power profiles (power-saver, balanced, performance)
+// without a password prompt.
+polkit.addRule(function(action, subject) {
+    if ((action.id.indexOf("org.freedesktop.UPower.PowerProfiles.") === 0 ||
+         action.id.indexOf("net.hadess.PowerProfiles.") === 0) &&
+        subject.local && subject.active) {
+        return polkit.Result.YES;
+    }
+});

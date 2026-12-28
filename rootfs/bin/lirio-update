@@ -1,0 +1,742 @@
+#!/usr/bin/env bash
+# lirio-update — Atomic A/B/C (3-slot ring) system updater for Lírio Linux
+set -euo pipefail
+
+CONFIG_FILE="/etc/lirio-update.conf"
+DEFAULT_URL="https://github.com/Khryzantema/Lirio/releases/latest/download"
+EFI_MNT="/run/lirio-efi"
+PENDING_FILE="/run/lirio-update-pending"
+WORK_DIR=""
+CHILD_PID=""
+
+[ -f "$CONFIG_FILE" ] && source "$CONFIG_FILE"
+UPDATE_URL="${UPDATE_URL:-$DEFAULT_URL}"
+
+die() { echo "erro: $*" >&2; exit 1; }
+info() { echo ">>> $*"; }
+
+require_root() {
+    [ "$(id -u)" -eq 0 ] || die "execute como root (ex.: sudo lirio-update $*)."
+}
+
+require_installed_system() {
+    if [ -e /Data/.lirio-live-mode ]; then
+        die "lirio-update não pode ser executado no modo Live ISO (sem slots A/B/C instalados)."
+    fi
+}
+
+cleanup() {
+    if [ -n "$CHILD_PID" ] && kill -0 "$CHILD_PID" 2>/dev/null; then
+        kill "$CHILD_PID" 2>/dev/null || true
+        wait "$CHILD_PID" 2>/dev/null || true
+    fi
+    if [ -n "$WORK_DIR" ] && [ -d "$WORK_DIR" ]; then
+        rm -rf "$WORK_DIR"
+    fi
+    if mountpoint -q "$EFI_MNT" 2>/dev/null; then
+        sync
+        umount "$EFI_MNT" 2>/dev/null || true
+    fi
+    rmdir "$EFI_MNT" 2>/dev/null || true
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+find_part_by_label() {
+    local target="$1"
+    if [ -e "/dev/disk/by-partlabel/$target" ]; then
+        readlink -f "/dev/disk/by-partlabel/$target"
+        return 0
+    fi
+    local uevent
+    for uevent in /sys/class/block/*/uevent; do
+        if grep -qx "PARTNAME=$target" "$uevent" 2>/dev/null; then
+            echo "/dev/$(basename "$(dirname "$uevent")")"
+            return 0
+        fi
+    done
+    return 1
+}
+
+mount_efi() {
+    local efi_dev
+    efi_dev="$(find_part_by_label EFI)" || die "partição GPT 'EFI' não encontrada."
+    mkdir -p "$EFI_MNT"
+    if ! mountpoint -q "$EFI_MNT"; then
+        mount -t vfat "$efi_dev" "$EFI_MNT"
+    fi
+}
+
+slot_partlabel() {
+    case "$1" in
+        a|A) echo "SYSTEM_A" ;;
+        b|B) echo "SYSTEM_B" ;;
+        c|C) echo "SYSTEM_C" ;;
+        *) die "slot inválido: $1 (use a, b ou c)" ;;
+    esac
+}
+
+get_active_slot() {
+    local arg
+    for arg in $(cat /proc/cmdline); do
+        case "$arg" in
+            root=PARTLABEL=SYSTEM_A) echo "a"; return 0 ;;
+            root=PARTLABEL=SYSTEM_B) echo "b"; return 0 ;;
+            root=PARTLABEL=SYSTEM_C) echo "c"; return 0 ;;
+        esac
+    done
+    die "não foi possível identificar o slot ativo em /proc/cmdline."
+}
+
+acquire_lock() {
+    local action="$1"
+    if [ "$action" = "status" ] && [ "$(id -u)" -ne 0 ]; then
+        if [ -r /run/lirio-update.lock ]; then
+            exec 200</run/lirio-update.lock
+            flock -s 200
+        fi
+        return 0
+    fi
+    mkdir -p /run
+    exec 200>/run/lirio-update.lock
+    case "$action" in
+        status)
+            flock -s 200
+            ;;
+        apply|rollback|confirm-boot)
+            flock -x 200
+            ;;
+        *)
+            flock -x 200
+            ;;
+    esac
+}
+
+KERNEL_OPTS="console=tty0 quiet loglevel=3 splash plymouth.use-simpledrm vt.global_cursor_default=0 nvidia-drm.modeset=1 nvidia-drm.fbdev=1 nouveau.atomic=1 nouveau.config=NvGspRm=1 selinux=0 systemd.gpt_auto=0"
+
+get_kernel_opts() {
+    local opts="$KERNEL_OPTS"
+    if [ -r /etc/lirio/kernel-args ]; then
+        local extra
+        extra="$(sed -e 's/#.*//' /etc/lirio/kernel-args | tr '\n' ' ' | xargs)"
+        [ -n "$extra" ] && opts="$opts $extra"
+    fi
+    printf '%s\n' "$opts"
+}
+
+write_loader_conf() {
+    local target="$1"
+    mkdir -p "$EFI_MNT/loader/entries"
+    cat > "$EFI_MNT/loader/loader.conf.new" <<EOF
+default slot-${target}*.conf
+timeout 0
+console-mode auto
+EOF
+    sync
+    mv "$EFI_MNT/loader/loader.conf.new" "$EFI_MNT/loader/loader.conf"
+    sync
+}
+
+# Retorna 0 se $1 > $2 (ordenação semver via sort -V)
+version_gt() {
+    local a="$1" b="$2"
+    [ "$a" = "$b" ] && return 1
+    [ "$(printf '%s\n%s\n' "$a" "$b" | sort -V | tail -n 1)" = "$a" ]
+}
+list_disk_slots() {
+    local s
+    for s in a b c; do
+        if find_part_by_label "$(slot_partlabel "$s")" >/dev/null 2>&1; then
+            echo "$s"
+        fi
+    done
+}
+
+# Altera o PARTLABEL GPT sem reler a tabela de partições (seguro com disco montado)
+set_part_label() {
+    local dev="$1" label="$2" pk partn
+    read -r pk partn <<< "$(lsblk -no PKNAME,PARTN "$dev" | head -n 1)"
+    [ -n "$pk" ] && [ -n "$partn" ] || die "não foi possível identificar disco/partição de $dev."
+    sfdisk --no-reread --part-label "/dev/$pk" "$partn" "$label" >/dev/null
+}
+
+# Extrai a versão de uma entry de slot na EFI (ou vazio se não existir)
+slot_entry_version() {
+    local slot="$1" entry ver=""
+    shopt -s nullglob
+    for entry in "$EFI_MNT"/loader/entries/slot-"${slot}"*.conf; do
+        case "$(basename "$entry")" in *-safe.conf) continue ;; esac
+        ver="$(awk '/^version /{print $2; exit}' "$entry" 2>/dev/null || true)"
+        if [ -z "$ver" ]; then
+            ver="$(awk '/^title /{for(i=1;i<=NF;i++) if($i ~ /^[0-9]+\.[0-9]+/) {print $i; exit}}' "$entry" 2>/dev/null || true)"
+        fi
+        break
+    done
+    shopt -u nullglob
+    printf '%s' "$ver"
+}
+
+# Escolhe qual slot físico será sobrescrito na rotação A(mais nova) -> B(anterior) -> C(mais antiga):
+# Sempre reaproveita o slot C (mais antigo), exceto se o sistema estiver rodando em C (usa B).
+pick_target_slot() {
+    local active="$1"
+    if [ "$active" != "c" ] && find_part_by_label SYSTEM_C >/dev/null 2>&1; then
+        echo "c"
+        return 0
+    fi
+    if [ "$active" != "b" ] && find_part_by_label SYSTEM_B >/dev/null 2>&1; then
+        echo "b"
+        return 0
+    fi
+    if [ "$active" != "a" ] && find_part_by_label SYSTEM_A >/dev/null 2>&1; then
+        echo "a"
+        return 0
+    fi
+    die "nenhum slot inativo disponível para atualização."
+}
+
+# Escolhe o slot mais recente entre os inativos (para rollback padrão)
+pick_previous_slot() {
+    local active="$1"
+    local s best="" best_ts=-1 ts
+    for s in $(list_disk_slots); do
+        [ "$s" = "$active" ] && continue
+        [ -f "$EFI_MNT/vmlinuz-$s" ] && [ -f "$EFI_MNT/initramfs-$s.img" ] || continue
+        ts="$(stat -c %Y "$EFI_MNT/vmlinuz-$s" 2>/dev/null || echo 0)"
+        if [ "$ts" -gt "$best_ts" ]; then
+            best_ts="$ts"
+            best="$s"
+        fi
+    done
+    [ -n "$best" ] || die "nenhum outro slot instalado disponível para rollback."
+    echo "$best"
+}
+
+get_current_version() {
+    if [ -f /etc/os-release ]; then
+        (source /etc/os-release; echo "${VERSION_ID:-unknown}")
+    else
+        echo "unknown"
+    fi
+}
+
+fetch_file() {
+    local base="$1" name="$2" dest="$3"
+    base="${base%/}"
+    case "$base" in
+        https://*)
+            curl --proto '=https' --proto-redir '=https' -fL --retry 3 --retry-delay 2 --progress-bar -o "$dest" "$base/$name"
+            ;;
+        http://*)
+            curl -fL --retry 3 --retry-delay 2 --progress-bar -o "$dest" "$base/$name"
+            ;;
+        *)
+            [ -f "$base/$name" ] || die "arquivo não encontrado: $base/$name"
+            cp "$base/$name" "$dest"
+            ;;
+    esac
+}
+
+parse_manifest() {
+    local mf="$1"
+    MANIFEST_VERSION=""
+    MANIFEST_SIZE_SYSTEM=0
+    MANIFEST_NVIDIA_VERSION=""
+    SHA256_SYSTEM=""
+    SHA256_KERNEL=""
+    SHA256_INITRAMFS=""
+    while IFS='=' read -r k v; do
+        v="${v%\"}"
+        v="${v#\"}"
+        v="${v%$'\r'}"
+        case "$k" in
+            VERSION)
+                [[ "$v" =~ ^[A-Za-z0-9._+-]+$ ]] || die "manifest.env inválido: VERSION contém caracteres inválidos."
+                MANIFEST_VERSION="$v"
+                ;;
+            SIZE_SYSTEM)
+                [[ "$v" =~ ^[0-9]+$ ]] && MANIFEST_SIZE_SYSTEM="$v"
+                ;;
+            NVIDIA_VERSION)
+                [[ "$v" =~ ^[0-9]+(\.[0-9]+)+$ ]] && MANIFEST_NVIDIA_VERSION="$v"
+                ;;
+            SHA256_SYSTEM)
+                [[ "$v" =~ ^[0-9a-f]{64}$ ]] || die "manifest.env inválido: SHA256_SYSTEM inválido."
+                SHA256_SYSTEM="$v"
+                ;;
+            SHA256_KERNEL)
+                [[ "$v" =~ ^[0-9a-f]{64}$ ]] || die "manifest.env inválido: SHA256_KERNEL inválido."
+                SHA256_KERNEL="$v"
+                ;;
+            SHA256_INITRAMFS)
+                [[ "$v" =~ ^[0-9a-f]{64}$ ]] || die "manifest.env inválido: SHA256_INITRAMFS inválido."
+                SHA256_INITRAMFS="$v"
+                ;;
+        esac
+    done < "$mf"
+    [ -n "$MANIFEST_VERSION" ] || die "manifest.env inválido: VERSION ausente."
+    [ -n "$SHA256_SYSTEM" ]    || die "manifest.env inválido: SHA256_SYSTEM ausente."
+    [ -n "$SHA256_KERNEL" ]    || die "manifest.env inválido: SHA256_KERNEL ausente."
+    [ -n "$SHA256_INITRAMFS" ] || die "manifest.env inválido: SHA256_INITRAMFS ausente."
+}
+
+fetch_with_progress() {
+    local base="$1" name="$2" dest="$3" expected_bytes="$4" p_start="$5" p_end="$6"
+    if [ "$expected_bytes" -le 0 ]; then
+        fetch_file "$base" "$name" "$dest"
+        echo "PROGRESS $p_end"
+        return 0
+    fi
+    fetch_file "$base" "$name" "$dest" &
+    CHILD_PID=$!
+    local last_pct="$p_start"
+    while kill -0 "$CHILD_PID" 2>/dev/null; do
+        if [ -f "$dest" ]; then
+            local cur_sz pct
+            cur_sz="$(stat -c %s "$dest" 2>/dev/null || echo 0)"
+            pct=$(( p_start + (cur_sz * (p_end - p_start)) / expected_bytes ))
+            [ "$pct" -gt "$p_end" ] && pct="$p_end"
+            if [ "$pct" -gt "$last_pct" ]; then
+                echo "PROGRESS $pct"
+                last_pct="$pct"
+            fi
+        fi
+        sleep 0.5
+    done
+    local rc=0
+    wait "$CHILD_PID" || rc=$?
+    CHILD_PID=""
+    [ "$rc" -eq 0 ] || return "$rc"
+    echo "PROGRESS $p_end"
+}
+
+check_free_space() {
+    local need_data_bytes="$1"
+    local data_avail efi_avail
+    data_avail="$(df -B1 --output=avail /Data | tail -n 1 | tr -d ' ')"
+    efi_avail="$(df -B1 --output=avail "$EFI_MNT" | tail -n 1 | tr -d ' ')"
+    if [ "$data_avail" -lt "$need_data_bytes" ]; then
+        die "espaço livre insuficiente em /Data ($((data_avail / 1024 / 1024)) MiB disponíveis, necessários $((need_data_bytes / 1024 / 1024)) MiB)."
+    fi
+    if [ "$efi_avail" -lt $((128 * 1024 * 1024)) ]; then
+        die "espaço livre insuficiente na partição EFI ($((efi_avail / 1024 / 1024)) MiB disponíveis, necessários 128 MiB)."
+    fi
+}
+
+verify_sha256() {
+    local file="$1" expected="$2" actual
+    actual="$(sha256sum "$file" | awk '{print $1}')"
+    if [ "$actual" != "$expected" ]; then
+        die "checksum SHA-256 inválido em $(basename "$file")! Esperado: $expected | Obtido: $actual"
+    fi
+}
+
+cmd_status() {
+    require_installed_system
+    acquire_lock status
+    local active cur_ver
+    active="$(get_active_slot)"
+    cur_ver="$(get_current_version)"
+
+    echo "Lírio Linux — Status A/B/C"
+    echo "  Versão atual:  $cur_ver"
+    echo "  Slot ativo:    ${active^^} (PARTLABEL=$(slot_partlabel "$active"))"
+    echo "  Fonte padrão:  $UPDATE_URL"
+
+    if [ "$(id -u)" -eq 0 ]; then
+        mount_efi
+        local def="desconhecido"
+        if [ -f "$EFI_MNT/loader/loader.conf" ]; then
+            def="$(awk '/^default /{print $2}' "$EFI_MNT/loader/loader.conf")"
+        fi
+        echo "  Boot default:  $def"
+        echo "  Slots no disco:"
+        local s tag ver dt entry
+        shopt -s nullglob
+        for s in $(list_disk_slots); do
+            tag="instalado"
+            [ "$s" = "$active" ] && tag="ATIVO"
+            if [ ! -f "$EFI_MNT/vmlinuz-$s" ]; then
+                echo "    - Slot ${s^^} ($(slot_partlabel "$s")): [vazio]"
+                continue
+            fi
+            dt="$(date -d "@$(stat -c %Y "$EFI_MNT/vmlinuz-$s")" '+%Y-%m-%d %H:%M' 2>/dev/null || echo "-")"
+            entries=("$EFI_MNT"/loader/entries/slot-"$s"*.conf)
+            entry="${entries[0]:-}"
+            ver="?"
+            if [ -n "$entry" ]; then
+                ver="$(awk '/^version /{print $2}' "$entry")"
+                [ -z "$ver" ] && ver="$(awk -F'   +' '/^title/{print $2}' "$entry")"
+            fi
+            echo "    - Slot ${s^^} ($(slot_partlabel "$s")): [$tag] versão=$ver | gravado=$dt | entrada=$(basename "${entry:-nenhuma}")"
+        done
+        shopt -u nullglob
+    else
+        echo "  (rode com sudo para ver todos os slots e entradas do bootloader EFI)"
+    fi
+}
+
+cmd_check() {
+    local porcelain=0
+    local src="$UPDATE_URL"
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --porcelain) porcelain=1; shift ;;
+            --from) src="${2:?faltou URL ou diretório após --from}"; shift 2 ;;
+            *) src="$1"; shift ;;
+        esac
+    done
+    local cur_ver
+    cur_ver="$(get_current_version)"
+    WORK_DIR="$(mktemp -d /tmp/lirio-update.XXXXXX)"
+    [ "$porcelain" -eq 0 ] && info "Consultando manifesto em $src..."
+    fetch_file "$src" "manifest.env" "$WORK_DIR/manifest.env"
+    parse_manifest "$WORK_DIR/manifest.env"
+
+    local update_avail="no"
+    if version_gt "$MANIFEST_VERSION" "$cur_ver"; then
+        update_avail="yes"
+    fi
+    local size_mb=0
+    if [ "${MANIFEST_SIZE_SYSTEM:-0}" -gt 0 ]; then
+        size_mb=$(( (MANIFEST_SIZE_SYSTEM + 524288) / 1048576 ))
+    fi
+    local pending_reboot="no" pending_ver=""
+    if [ -f "$PENDING_FILE" ]; then
+        pending_ver="$(awk -F= '/^VERSION=/{print $2}' "$PENDING_FILE" 2>/dev/null || true)"
+        if [ -n "$pending_ver" ]; then
+            pending_reboot="yes"
+        fi
+    fi
+
+    if [ "$porcelain" -eq 1 ]; then
+        echo "CURRENT=$cur_ver"
+        echo "AVAILABLE=$MANIFEST_VERSION"
+        echo "UPDATE_AVAILABLE=$update_avail"
+        echo "SIZE_MB=$size_mb"
+        echo "PENDING_REBOOT=$pending_reboot"
+        [ -n "$pending_ver" ] && echo "PENDING_VERSION=$pending_ver"
+        return 0
+    fi
+    echo "  Versão instalada:  $cur_ver"
+    echo "  Versão disponível: $MANIFEST_VERSION"
+    [ "$size_mb" -gt 0 ] && echo "  Tamanho estimado:  ${size_mb} MB"
+    if [ "$pending_reboot" = "yes" ]; then
+        echo "  Status: versão $pending_ver já gravada no slot inativo — reinicie para aplicar."
+    elif [ "$update_avail" = "yes" ]; then
+        echo "  Status: atualização disponível! Rode: sudo lirio-update apply --from $src"
+    else
+        echo "  Status: sistema já está atualizado."
+    fi
+}
+
+cmd_apply() {
+    require_installed_system
+    acquire_lock apply
+    require_root apply
+    local src="$UPDATE_URL"
+    local force=0
+    local explicit_slot=""
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --from) src="${2:?faltou URL ou diretório após --from}"; shift 2 ;;
+            --slot) explicit_slot="${2:?faltou a/b/c após --slot}"; shift 2 ;;
+            --force) force=1; shift ;;
+            *) die "argumento desconhecido: $1" ;;
+        esac
+    done
+
+    local active target target_label target_dev cur_ver
+    active="$(get_active_slot)"
+    cur_ver="$(get_current_version)"
+    mount_efi
+
+    if [ -n "$explicit_slot" ]; then
+        target="${explicit_slot,,}"
+        [ "$target" != "$active" ] || die "não é permitido gravar por cima do slot ativo (${active^^})."
+    else
+        target="$(pick_target_slot "$active")"
+    fi
+
+    target_label="$(slot_partlabel "$target")"
+    target_dev="$(find_part_by_label "$target_label")" || die "partição $target_label não encontrada."
+
+    mkdir -p /Data/.lirio-update-tmp
+    chmod 0700 /Data/.lirio-update-tmp
+    WORK_DIR="$(mktemp -d /Data/.lirio-update-tmp/run.XXXXXX)"
+
+    info "Baixando manifesto de $src..."
+    fetch_file "$src" "manifest.env" "$WORK_DIR/manifest.env"
+    parse_manifest "$WORK_DIR/manifest.env"
+
+    if ! version_gt "$MANIFEST_VERSION" "$cur_ver" && [ "$force" -eq 0 ]; then
+        info "Versão atual ($cur_ver) já é igual ou mais recente que $MANIFEST_VERSION. Use --force para reinstalar/downgrade."
+        exit 0
+    fi
+
+    local need_bytes=$((1536 * 1024 * 1024))
+    if [ "${MANIFEST_SIZE_SYSTEM:-0}" -gt 0 ]; then
+        need_bytes=$((MANIFEST_SIZE_SYSTEM + 256 * 1024 * 1024))
+    fi
+    check_free_space "$need_bytes"
+
+    info "Atualizando Lírio $cur_ver -> $MANIFEST_VERSION no Slot ${target^^} ($target_dev)..."
+    echo "PROGRESS 5"
+
+    info "Baixando kernel (bzImage)..."
+    fetch_file "$src" "bzImage" "$WORK_DIR/bzImage"
+    verify_sha256 "$WORK_DIR/bzImage" "$SHA256_KERNEL"
+    echo "PROGRESS 15"
+
+    info "Baixando initramfs..."
+    fetch_file "$src" "initramfs.cpio.gz" "$WORK_DIR/initramfs.cpio.gz"
+    verify_sha256 "$WORK_DIR/initramfs.cpio.gz" "$SHA256_INITRAMFS"
+    echo "PROGRESS 25"
+
+    info "Baixando imagem do sistema (system.erofs)..."
+    fetch_with_progress "$src" "system.erofs" "$WORK_DIR/system.erofs" "${MANIFEST_SIZE_SYSTEM:-0}" 25 65
+    info "Verificando integridade SHA-256..."
+    verify_sha256 "$WORK_DIR/system.erofs" "$SHA256_SYSTEM"
+    echo "PROGRESS 68"
+
+    info "Checksums SHA-256 verificados com sucesso!"
+
+    local img_size part_size
+    img_size="$(stat -c %s "$WORK_DIR/system.erofs")"
+    part_size="$(blockdev --getsize64 "$target_dev")"
+    if [ "$img_size" -gt "$part_size" ]; then
+        die "system.erofs ($img_size bytes) é maior que a partição $target_label ($part_size bytes)."
+    fi
+
+    info "Gravando system.erofs no slot inativo ($target_dev)..."
+    dd if="$WORK_DIR/system.erofs" of="$target_dev" bs=4M conv=fsync status=progress
+    echo "PROGRESS 92"
+
+    # Cascata por idade quando --slot não foi forçado e há 3 slots (A=mais nova, B=anterior, C=mais antiga):
+    # - A partição recém-gravada ($target) vira SYSTEM_A
+    # - A partição ativa ($active) vira SYSTEM_B
+    # - A terceira partição restante vira SYSTEM_C
+    local final_slot="$target"
+    if [ -z "$explicit_slot" ] \
+       && find_part_by_label SYSTEM_A >/dev/null 2>&1 \
+       && find_part_by_label SYSTEM_B >/dev/null 2>&1 \
+       && find_part_by_label SYSTEM_C >/dev/null 2>&1; then
+        local dev_a dev_b dev_c new_a_dev new_b_dev new_c_dev old_b_src old_c_src
+        dev_a="$(find_part_by_label SYSTEM_A)"
+        dev_b="$(find_part_by_label SYSTEM_B)"
+        dev_c="$(find_part_by_label SYSTEM_C)"
+
+        case "$active:$target" in
+            a:c) new_a_dev="$dev_c"; new_b_dev="$dev_a"; new_c_dev="$dev_b"; old_b_src="a"; old_c_src="b" ;;
+            b:c) new_a_dev="$dev_c"; new_b_dev="$dev_b"; new_c_dev="$dev_a"; old_b_src="b"; old_c_src="a" ;;
+            c:b) new_a_dev="$dev_b"; new_b_dev="$dev_c"; new_c_dev="$dev_a"; old_b_src="c"; old_c_src="a" ;;
+            *)   new_a_dev="$target_dev"; new_b_dev="$dev_a"; new_c_dev="$dev_b"; old_b_src="a"; old_c_src="b" ;;
+        esac
+
+        info "Rotacionando slots por idade (A=${MANIFEST_VERSION} mais nova, B=anterior, C=mais antiga)..."
+
+        # Prepara arquivos da EFI em stage antes de substituir
+        local ver_b ver_c
+        ver_b="$(slot_entry_version "$old_b_src")"
+        [ -z "$ver_b" ] && [ "$old_b_src" = "$active" ] && ver_b="$cur_ver"
+        ver_c="$(slot_entry_version "$old_c_src")"
+
+        local has_b=0 has_c=0
+        if [ -f "$EFI_MNT/vmlinuz-${old_b_src}" ] && [ -f "$EFI_MNT/initramfs-${old_b_src}.img" ]; then
+            cp "$EFI_MNT/vmlinuz-${old_b_src}" "$EFI_MNT/vmlinuz-b.rot"
+            cp "$EFI_MNT/initramfs-${old_b_src}.img" "$EFI_MNT/initramfs-b.img.rot"
+            has_b=1
+        fi
+        if [ -f "$EFI_MNT/vmlinuz-${old_c_src}" ] && [ -f "$EFI_MNT/initramfs-${old_c_src}.img" ]; then
+            cp "$EFI_MNT/vmlinuz-${old_c_src}" "$EFI_MNT/vmlinuz-c.rot"
+            cp "$EFI_MNT/initramfs-${old_c_src}.img" "$EFI_MNT/initramfs-c.img.rot"
+            has_c=1
+        fi
+        cp "$WORK_DIR/bzImage" "$EFI_MNT/vmlinuz-a.rot"
+        cp "$WORK_DIR/initramfs.cpio.gz" "$EFI_MNT/initramfs-a.img.rot"
+        sync
+
+        # Renomeia PARTLABELs GPT (A=nova, B=ativa atual, C=mais antiga)
+        set_part_label "$new_a_dev" SYSTEM_A
+        set_part_label "$new_b_dev" SYSTEM_B
+        set_part_label "$new_c_dev" SYSTEM_C
+        sync
+
+        # Aplica kernels/initramfs rotacionados na EFI
+        mv "$EFI_MNT/vmlinuz-a.rot" "$EFI_MNT/vmlinuz-a"
+        mv "$EFI_MNT/initramfs-a.img.rot" "$EFI_MNT/initramfs-a.img"
+        if [ "$has_b" -eq 1 ]; then
+            mv "$EFI_MNT/vmlinuz-b.rot" "$EFI_MNT/vmlinuz-b"
+            mv "$EFI_MNT/initramfs-b.img.rot" "$EFI_MNT/initramfs-b.img"
+        fi
+        if [ "$has_c" -eq 1 ]; then
+            mv "$EFI_MNT/vmlinuz-c.rot" "$EFI_MNT/vmlinuz-c"
+            mv "$EFI_MNT/initramfs-c.img.rot" "$EFI_MNT/initramfs-c.img"
+        fi
+        sync
+
+        # Reescreve entries do systemd-boot ordenadas (A=mais nova, B=anterior, C=mais antiga)
+        rm -f "$EFI_MNT"/loader/entries/slot-*.conf
+        cat > "$EFI_MNT/loader/entries/slot-a+3.conf" <<EOF
+title   Lirio Linux ${MANIFEST_VERSION} (Slot A)
+version ${MANIFEST_VERSION}
+linux   /vmlinuz-a
+initrd  /initramfs-a.img
+options root=PARTLABEL=SYSTEM_A $(get_kernel_opts)
+EOF
+        cat > "$EFI_MNT/loader/entries/slot-a-safe.conf" <<EOF
+title   Lirio Linux ${MANIFEST_VERSION} (Slot A - Safe/Software)
+version ${MANIFEST_VERSION}
+linux   /vmlinuz-a
+initrd  /initramfs-a.img
+options root=PARTLABEL=SYSTEM_A console=tty0 modprobe.blacklist=nouveau,nvidia,nvidia_drm,nvidia_modeset,nvidia_uvm selinux=0 systemd.gpt_auto=0
+EOF
+        if [ "$has_b" -eq 1 ]; then
+            cat > "$EFI_MNT/loader/entries/slot-b.conf" <<EOF
+title   Lirio Linux${ver_b:+ $ver_b} (Slot B)
+${ver_b:+version $ver_b}
+linux   /vmlinuz-b
+initrd  /initramfs-b.img
+options root=PARTLABEL=SYSTEM_B $(get_kernel_opts)
+EOF
+        fi
+        if [ "$has_c" -eq 1 ]; then
+            cat > "$EFI_MNT/loader/entries/slot-c.conf" <<EOF
+title   Lirio Linux${ver_c:+ $ver_c} (Slot C)
+${ver_c:+version $ver_c}
+linux   /vmlinuz-c
+initrd  /initramfs-c.img
+options root=PARTLABEL=SYSTEM_C $(get_kernel_opts)
+EOF
+        fi
+        sync
+        final_slot="a"
+        write_loader_conf "a"
+    else
+        info "Atualizando kernel, initramfs e bootloader para o Slot ${target^^}..."
+
+        cp "$WORK_DIR/bzImage" "$EFI_MNT/vmlinuz-${target}.new"
+        cp "$WORK_DIR/initramfs.cpio.gz" "$EFI_MNT/initramfs-${target}.img.new"
+        sync
+        mv "$EFI_MNT/vmlinuz-${target}.new" "$EFI_MNT/vmlinuz-${target}"
+        mv "$EFI_MNT/initramfs-${target}.img.new" "$EFI_MNT/initramfs-${target}.img"
+        sync
+
+        cat > "$EFI_MNT/loader/entries/slot-${target}+3.conf.new" <<EOF
+title   Lirio Linux ${MANIFEST_VERSION} (Slot ${target^^})
+version ${MANIFEST_VERSION}
+linux   /vmlinuz-${target}
+initrd  /initramfs-${target}.img
+options root=PARTLABEL=${target_label} $(get_kernel_opts)
+EOF
+        sync
+        shopt -s nullglob
+        for old_entry in "$EFI_MNT"/loader/entries/slot-"${target}"*.conf; do
+            [ "$old_entry" = "$EFI_MNT/loader/entries/slot-${target}+3.conf" ] && continue
+            rm -f "$old_entry"
+        done
+        shopt -u nullglob
+        mv "$EFI_MNT/loader/entries/slot-${target}+3.conf.new" "$EFI_MNT/loader/entries/slot-${target}+3.conf"
+        sync
+
+        write_loader_conf "$target"
+    fi
+    echo "PROGRESS 96"
+
+    if [ -n "${MANIFEST_NVIDIA_VERSION:-}" ] && [ -x /System/Binaries/lirio-nvidia-flatpak ]; then
+        info "Verificando runtime Flatpak NVIDIA (${MANIFEST_NVIDIA_VERSION}) para o Slot ${final_slot^^}..."
+        /System/Binaries/lirio-nvidia-flatpak slot "$final_slot" "$MANIFEST_NVIDIA_VERSION" \
+            || info "Aviso: runtime Flatpak NVIDIA será baixado automaticamente no próximo boot com internet."
+    fi
+
+    printf 'VERSION=%s\nSLOT=%s\n' "$MANIFEST_VERSION" "$final_slot" > "$PENDING_FILE"
+    chmod 644 "$PENDING_FILE"
+    echo "PROGRESS 100"
+
+    info "Atualização para ${MANIFEST_VERSION} gravada no Slot ${final_slot^^} (com rollback automático em até 3 falhas de boot)."
+    info "Reinicie para ativar: sudo systemctl reboot"
+}
+
+cmd_confirm_boot() {
+    acquire_lock confirm-boot
+    require_root confirm-boot
+    local active
+    active="$(get_active_slot)"
+    mount_efi
+
+    local unblessed
+    shopt -s nullglob
+    for unblessed in "$EFI_MNT"/loader/entries/slot-"${active}"+*.conf; do
+        [ -f "$unblessed" ] || continue
+        info "Confirmando boot bem-sucedido no Slot ${active^^} ($(basename "$unblessed") -> slot-${active}.conf)..."
+        mv "$unblessed" "$EFI_MNT/loader/entries/slot-${active}.conf"
+        sync
+        shopt -u nullglob
+        return 0
+    done
+    shopt -u nullglob
+    return 0
+}
+
+cmd_rollback() {
+    require_installed_system
+    acquire_lock rollback
+    require_root rollback
+    local active target="${1:-}"
+    active="$(get_active_slot)"
+    mount_efi
+
+    if [ -n "$target" ]; then
+        target="${target,,}"
+        slot_partlabel "$target" >/dev/null
+        [ "$target" != "$active" ] || die "o Slot ${target^^} já é o slot ativo."
+    else
+        target="$(pick_previous_slot "$active")"
+    fi
+
+    if [ ! -f "$EFI_MNT/vmlinuz-${target}" ] || [ ! -f "$EFI_MNT/initramfs-${target}.img" ]; then
+        die "o Slot ${target^^} ainda não possui kernel/initramfs instalados para rollback."
+    fi
+
+    shopt -s nullglob
+    local entries=("$EFI_MNT"/loader/entries/slot-"${target}"*.conf)
+    shopt -u nullglob
+
+    if [ ${#entries[@]} -eq 0 ]; then
+        cat > "$EFI_MNT/loader/entries/slot-${target}.conf" <<EOF
+title   Lirio Linux (Slot ${target^^})
+linux   /vmlinuz-${target}
+initrd  /initramfs-${target}.img
+options root=PARTLABEL=$(slot_partlabel "$target") $(get_kernel_opts)
+EOF
+    fi
+
+    write_loader_conf "$target"
+    info "Rollback agendado: o próximo boot iniciará pelo Slot ${target^^}."
+    info "Reinicie para aplicar: sudo systemctl reboot"
+}
+
+usage() {
+    cat <<'EOF'
+Uso: lirio-update <comando> [opções]
+
+Comandos:
+  status                         Mostra versão atual e todos os slots (A/B/C)
+  check [url|dir]                Verifica se há atualização disponível
+  apply [--from url|dir] [--slot a|b|c] [--force]
+                                 Baixa, valida SHA-256 e grava no slot mais antigo/vazio
+  rollback [a|b|c]               Volta o próximo boot para o slot anterior (ou escolhido)
+  confirm-boot                   Marca o slot atual como saudável (usado pelo systemd)
+EOF
+}
+
+case "${1:-}" in
+    status)       shift; cmd_status "$@" ;;
+    check)        shift; cmd_check "$@" ;;
+    apply)        shift; cmd_apply "$@" ;;
+    rollback)     shift; cmd_rollback "$@" ;;
+    confirm-boot) shift; cmd_confirm_boot "$@" ;;
+    -h|--help|"") usage ;;
+    *)            die "comando desconhecido: $1 (use --help)" ;;
+esac

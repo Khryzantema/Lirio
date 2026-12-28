@@ -1,0 +1,4 @@
+// Treat members of the wheel group as Polkit administrators (overrides Debian-default sudo group).
+polkit.addAdminRule(function(action, subject) {
+    return ["unix-group:wheel"];
+});

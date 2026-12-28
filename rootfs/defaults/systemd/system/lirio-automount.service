@@ -1,0 +1,11 @@
+[Unit]
+Description=Auto-mount normal data partitions for Lírio Linux
+After=local-fs.target systemd-udevd.service udisks2.service
+
+[Service]
+Type=oneshot
+ExecStart=/System/bin/lirio-automount
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

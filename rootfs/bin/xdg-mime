@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Lightweight xdg-mime wrapper delegating to GLib's gio mime / gio info.
+case "${1:-}" in
+    query)
+        case "${2:-}" in
+            default)
+                /System/Binaries/gio mime "${3:-}" 2>/dev/null | sed -n 's/^Default application for .*:[[:space:]]*//p' | head -n 1
+                ;;
+            filetype)
+                /System/Binaries/gio info -a standard::content-type "${3:-}" 2>/dev/null | awk '/standard::content-type:/ {print $2; exit}'
+                ;;
+            *)
+                exit 1
+                ;;
+        esac
+        ;;
+    default)
+        shift
+        app="${1:-}"
+        shift || true
+        for mime in "$@"; do
+            /System/Binaries/gio mime "$mime" "$app" >/dev/null 2>&1 || true
+        done
+        ;;
+    *)
+        exit 0
+        ;;
+esac

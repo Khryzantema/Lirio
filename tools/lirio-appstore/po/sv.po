@@ -1,0 +1,682 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: lirio-appstore\n"
+"Report-Msgid-Bugs-To: https://github.com/cutefishos\n"
+"POT-Creation-Date: 2026-12-20 21:01+0000\n"
+"PO-Revision-Date: 2026-12-20 21:05+0000\n"
+"Last-Translator: Lírio Linux Translation Team\n"
+"Language-Team: Swedish\n"
+"Language: sv\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: src/appimage.cpp src/storewindow.cpp
+msgid "Application"
+msgstr "Program"
+
+#: src/appimage.cpp
+msgid "Could not open the AppImage file."
+msgstr "Kunde inte öppna AppImage-filen."
+
+#: src/appimage.cpp
+#, python-brace-format
+msgid "No write permission in {dir}"
+msgstr "Ingen skrivbehörighet i {dir}"
+
+#: src/appimage.cpp
+msgid "Failed to read the FUSE3 runtime."
+msgstr "Kunde inte läsa FUSE3-körtidsmiljön."
+
+#: src/appimage.cpp
+msgid "Write error while saving the AppImage."
+msgstr "Skrivfel när AppImage sparades."
+
+#: src/appimage.cpp
+#, python-brace-format
+msgid "Failed to finalize file: {error}"
+msgstr "Kunde inte slutföra filen: {error}"
+
+#: src/appimage.cpp
+msgid "New version"
+msgstr "Ny version"
+
+#: src/appimage.cpp
+msgid "File not found."
+msgstr "Filen hittades inte."
+
+#: src/appimage.cpp
+msgid "File is too small to be an AppImage."
+msgstr "Filen är för liten för att vara en AppImage."
+
+#: src/appimage.cpp
+msgid "Could not read file."
+msgstr "Kunde inte läsa filen."
+
+#: src/appimage.cpp
+msgid "This file is not a valid ELF AppImage."
+msgstr "Den här filen är inte en giltig ELF-AppImage."
+
+#: src/appimage.cpp
+msgid "Only 64-bit (x86_64) AppImages are supported."
+msgstr "Endast 64-bitars (x86_64) AppImages stöds."
+
+#: src/appimage.cpp
+msgid "Invalid AppImage ELF header."
+msgstr "Ogiltigt ELF-huvud för AppImage."
+
+#: src/appimage.cpp
+msgid "This binary does not appear to be a valid AppImage."
+msgstr "Den här binärfilen verkar inte vara en giltig AppImage."
+
+#: src/appimage.cpp
+msgid "AppImage · Converted to FUSE3"
+msgstr "AppImage · Konverterad till FUSE3"
+
+#: src/appimage.cpp
+#, python-brace-format
+msgid "Installed at {path}"
+msgstr "Installerad på {path}"
+
+#: src/appimage.cpp
+msgid "Legacy FUSE2 runtime automatically converted to Lírio's native FUSE3."
+msgstr "Äldre FUSE2-körtidsmiljö konverterades automatiskt till Lírios inbyggda FUSE3."
+
+#: src/appimage.cpp
+msgid "Inspecting AppImage…"
+msgstr "Inspekterar AppImage…"
+
+#: src/appimage.cpp
+msgid "Canceled"
+msgstr "Avbruten"
+
+#: src/appimage.cpp
+msgid "Converting runtime to FUSE3…"
+msgstr "Konverterar körtidsmiljö till FUSE3…"
+
+#: src/appimage.cpp
+msgid "Copying application to /Apps/appimage…"
+msgstr "Kopierar program till /Apps/appimage…"
+
+#: src/appimage.cpp
+msgid "Extracting icon and menu entry…"
+msgstr "Extraherar ikon och menypost…"
+
+#: src/appimage.cpp
+msgid "Finalizing installation…"
+msgstr "Slutför installationen…"
+
+#: src/appimage.cpp src/sidebar.cpp src/storewindow.cpp
+msgid "Installed"
+msgstr "Installerat"
+
+#: src/appimage.cpp
+msgid "automatic"
+msgstr "automatisk"
+
+#: src/appimage.cpp
+msgid "Static URL"
+msgstr "Statisk URL"
+
+#: src/appimage.cpp src/detail.cpp
+msgid "Not configured"
+msgstr "Inte konfigurerad"
+
+#: src/appimage.cpp
+msgid "AppImage not found."
+msgstr "AppImage hittades inte."
+
+#: src/appimage.cpp
+msgid "Downloading update…"
+msgstr "Hämtar uppdatering…"
+
+#: src/appimage.cpp
+#, python-brace-format
+msgid "Downloading update ({done} / {total} MB)…"
+msgstr "Hämtar uppdatering ({done} / {total} MB)…"
+
+#: src/appimage.cpp
+msgid "Failed to download update."
+msgstr "Kunde inte hämta uppdatering."
+
+#: src/appimage.cpp
+msgid "Applying update…"
+msgstr "Tillämpar uppdatering…"
+
+#: src/detail.cpp
+msgid "Proprietary"
+msgstr "Proprietär"
+
+#: src/detail.cpp
+msgid "Back"
+msgstr "Tillbaka"
+
+#: src/detail.cpp
+msgid "Unknown"
+msgstr "Okänd"
+
+#: src/detail.cpp src/installer.cpp src/widgets.cpp
+msgid "Cancel"
+msgstr "Avbryt"
+
+#: src/detail.cpp src/widgets.cpp
+msgid "Uninstall"
+msgstr "Avinstallera"
+
+#: src/detail.cpp
+msgid "About"
+msgstr "Om"
+
+#: src/detail.cpp
+msgid "No description available."
+msgstr "Ingen beskrivning tillgänglig."
+
+#: src/detail.cpp
+msgid "Information"
+msgstr "Information"
+
+#: src/detail.cpp
+msgid "Developer"
+msgstr "Utvecklare"
+
+#: src/detail.cpp
+msgid "Category"
+msgstr "Kategori"
+
+#: src/detail.cpp
+msgid "License"
+msgstr "Licens"
+
+#: src/detail.cpp
+msgid "Identifier"
+msgstr "Identifierare"
+
+#: src/detail.cpp
+msgid "AppImage Updates"
+msgstr "AppImage-uppdateringar"
+
+#: src/detail.cpp
+#, python-brace-format
+msgid "Current source: {source}"
+msgstr "Nuvarande källa: {source}"
+
+#: src/detail.cpp
+msgid "GitHub/GitLab/Codeberg URL or direct link (use * for version)"
+msgstr "GitHub/GitLab/Codeberg-URL eller direktlänk (använd * för version)"
+
+#: src/detail.cpp
+msgid "Save"
+msgstr "Spara"
+
+#: src/detail.cpp src/widgets.cpp
+msgid "Get"
+msgstr "Hämta"
+
+#: src/detail.cpp src/widgets.cpp
+msgid "Update"
+msgstr "Uppdatera"
+
+#: src/detail.cpp src/widgets.cpp
+msgid "Updating…"
+msgstr "Uppdaterar…"
+
+#: src/detail.cpp src/installer.cpp src/storewindow.cpp src/widgets.cpp
+msgid "Open"
+msgstr "Öppna"
+
+#: src/detail.cpp src/widgets.cpp
+msgid "Installing…"
+msgstr "Installerar…"
+
+#: src/detail.cpp src/widgets.cpp
+msgid "Removing…"
+msgstr "Tar bort…"
+
+#: src/detail.cpp src/widgets.cpp
+msgid "Restart"
+msgstr "Starta om"
+
+#: src/detail.cpp src/installer.cpp src/widgets.cpp
+msgid "Try again"
+msgstr "Försök igen"
+
+#: src/detail.cpp
+msgid "Preparing…"
+msgstr "Förbereder…"
+
+#: src/flatpak.cpp src/storewindow.cpp
+msgid "Preparing installation…"
+msgstr "Förbereder installation…"
+
+#: src/flatpak.cpp
+msgid "Adding Flatpak repository…"
+msgstr "Lägger till Flatpak-förråd…"
+
+#: src/flatpak.cpp
+msgid "Repository added"
+msgstr "Förråd tillagt"
+
+#: src/flatpak.cpp
+msgid "Preparing Flatpak installation…"
+msgstr "Förbereder Flatpak-installation…"
+
+#: src/flatpak.cpp src/storewindow.cpp
+msgid "Checking update…"
+msgstr "Söker efter uppdatering…"
+
+#: src/flatpak.cpp src/storewindow.cpp
+msgid "Removing application…"
+msgstr "Tar bort program…"
+
+#: src/installer.cpp
+msgid "Install Application"
+msgstr "Installera program"
+
+#: src/installer.cpp
+msgid "Drag the app to Apps to install"
+msgstr "Dra programmet till Apps för att installera"
+
+#: src/installer.cpp
+msgid "Install"
+msgstr "Installera"
+
+#: src/installer.cpp
+msgid "Invalid AppImage file"
+msgstr "Ogiltig AppImage-fil"
+
+#: src/installer.cpp
+msgid "Automatic FUSE3 conversion"
+msgstr "Automatisk FUSE3-konvertering"
+
+#: src/installer.cpp
+msgid "Native FUSE3"
+msgstr "Inbyggd FUSE3"
+
+#: src/installer.cpp
+msgid "Flatpak package"
+msgstr "Flatpak-paket"
+
+#: src/installer.cpp
+msgid "Flatpak reference (installs via remote)"
+msgstr "Flatpak-referens (installeras via fjärrkälla)"
+
+#: src/installer.cpp
+msgid "Flatpak repository"
+msgstr "Flatpak-förråd"
+
+#: src/installer.cpp
+msgid "Unsupported format"
+msgstr "Formatet stöds inte"
+
+#: src/installer.cpp
+msgid "Use .AppImage, .flatpak, .flatpakref, or .flatpakrepo files."
+msgstr "Använd filerna .AppImage, .flatpak, .flatpakref eller .flatpakrepo."
+
+#: src/installer.cpp
+#, python-brace-format
+msgid "Install {name}"
+msgstr "Installera {name}"
+
+#: src/installer.cpp
+msgid "Starting installation…"
+msgstr "Startar installation…"
+
+#: src/installer.cpp
+#, python-brace-format
+msgid "{name} installed"
+msgstr "{name} installerat"
+
+#: src/installer.cpp
+msgid "Installed in /Apps/appimage (FUSE3)"
+msgstr "Installerat i /Apps/appimage (FUSE3)"
+
+#: src/installer.cpp
+msgid "Installed in /Apps/appimage"
+msgstr "Installerat i /Apps/appimage"
+
+#: src/installer.cpp
+msgid "Failed to install AppImage."
+msgstr "Kunde inte installera AppImage."
+
+#: src/installer.cpp
+msgid "Flatpak application installed successfully"
+msgstr "Flatpak-programmet installerades"
+
+#: src/installer.cpp
+msgid "Installation canceled"
+msgstr "Installationen avbröts"
+
+#: src/installer.cpp
+#, python-brace-format
+msgid "Installation failed (exit code {code})"
+msgstr "Installationen misslyckades (slutkod {code})"
+
+#: src/installer.cpp
+msgid "Drag the icon to Apps or click Install"
+msgstr "Dra ikonen till Apps eller klicka på Installera"
+
+#: src/installer.cpp
+msgid "Close"
+msgstr "Stäng"
+
+#: src/installer.cpp
+msgid "Done"
+msgstr "Klar"
+
+#: src/sidebar.cpp
+msgid "CATEGORIES"
+msgstr "KATEGORIER"
+
+#: src/sidebar.cpp
+msgid "Search"
+msgstr "Sök"
+
+#: src/sidebar.cpp src/storewindow.cpp
+msgid "Discover"
+msgstr "Upptäck"
+
+#: src/sidebar.cpp src/storewindow.cpp
+msgid "Operations"
+msgstr "Åtgärder"
+
+#: src/sidebar.cpp src/storewindow.cpp
+msgid "Updates"
+msgstr "Uppdateringar"
+
+#: src/sidebar.cpp
+msgid "Office"
+msgstr "Kontor"
+
+#: src/sidebar.cpp
+msgid "Internet"
+msgstr "Internet"
+
+#: src/sidebar.cpp
+msgid "Multimedia"
+msgstr "Multimedia"
+
+#: src/sidebar.cpp
+msgid "Games"
+msgstr "Spel"
+
+#: src/sidebar.cpp
+msgid "Graphics"
+msgstr "Grafik"
+
+#: src/sidebar.cpp
+msgid "Development"
+msgstr "Utveckling"
+
+#: src/sidebar.cpp
+msgid "Education"
+msgstr "Utbildning"
+
+#: src/sidebar.cpp
+msgid "Science"
+msgstr "Vetenskap"
+
+#: src/sidebar.cpp src/storewindow.cpp
+msgid "System"
+msgstr "System"
+
+#: src/sidebar.cpp
+msgid "Utilities"
+msgstr "Verktyg"
+
+#: src/storewindow.cpp
+msgid "Applications"
+msgstr "Program"
+
+#: src/storewindow.cpp data/lirio-appstore.desktop
+msgid "App Store"
+msgstr "Programbutik"
+
+#: src/storewindow.cpp
+msgid "Operation failed — click Try again"
+msgstr "Åtgärden misslyckades — klicka på Försök igen"
+
+#: src/storewindow.cpp
+msgid "Operating system • Slot A/B/C"
+msgstr "Operativsystem • Plats A/B/C"
+
+#: src/storewindow.cpp
+msgid "Runtime"
+msgstr "Körtidsmiljö"
+
+#: src/storewindow.cpp
+msgid "User"
+msgstr "Användare"
+
+#: src/storewindow.cpp
+msgid "Install package (.AppImage / .flatpak)"
+msgstr "Installera paket (.AppImage / .flatpak)"
+
+#: src/storewindow.cpp
+msgid "Applications (*.AppImage, *.flatpak, *.flatpakref, *.flatpakrepo)"
+msgstr "Program (*.AppImage, *.flatpak, *.flatpakref, *.flatpakrepo)"
+
+#: src/storewindow.cpp
+msgid "Unsupported format. Use .AppImage, .flatpak, or .flatpakref."
+msgstr "Formatet stöds inte. Använd .AppImage, .flatpak eller .flatpakref."
+
+#: src/storewindow.cpp
+msgid "Featured"
+msgstr "Utvalda"
+
+#: src/storewindow.cpp
+msgid "Trending"
+msgstr "Populära"
+
+#: src/storewindow.cpp
+msgid "Operation canceled"
+msgstr "Åtgärden avbröts"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "{name} was removed"
+msgstr "{name} togs bort"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Could not remove {name}"
+msgstr "Kunde inte ta bort {name}"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Removing {name}…"
+msgstr "Tar bort {name}…"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Update ready ({version}) — restart to apply"
+msgstr "Uppdatering klar ({version}) — starta om för att tillämpa"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "System update ({current} → {available})"
+msgstr "Systemuppdatering ({current} → {available})"
+
+#: src/storewindow.cpp
+msgid "New atomic Lírio Linux image written to an inactive A/B/C slot. Your current system stays intact and the update takes effect after restarting."
+msgstr "En ny atomär avbildning av Lírio Linux har skrivits till en inaktiv A/B/C-plats. Ditt nuvarande system förblir orört och uppdateringen träder i kraft efter omstart."
+
+#: src/storewindow.cpp
+msgid "Flatpak Runtime"
+msgstr "Flatpak-körtidsmiljö"
+
+#: src/storewindow.cpp
+msgid "Flatpak environment component used by installed applications. Updating it brings security fixes and compatibility improvements."
+msgstr "Flatpak-miljökomponent som används av installerade program. En uppdatering ger säkerhetskorrigeringar och kompatibilitetsförbättringar."
+
+#: src/storewindow.cpp
+msgid "Flatpak Application"
+msgstr "Flatpak-program"
+
+#: src/storewindow.cpp
+msgid "Update published on Flathub."
+msgstr "Uppdatering publicerad på Flathub."
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Installing {name}…"
+msgstr "Installerar {name}…"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "{name} was installed"
+msgstr "{name} installerades"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Could not install {name}"
+msgstr "Kunde inte installera {name}"
+
+#: src/storewindow.cpp
+msgid ""
+"Flatpak catalogue not found.\n"
+"Run `flatpak update --appstream flathub`."
+msgstr ""
+"Flatpak-katalogen hittades inte.\n"
+"Kör `flatpak update --appstream flathub`."
+
+#: src/storewindow.cpp
+msgid "No applications installed yet."
+msgstr "Inga program har installerats ännu."
+
+#: src/storewindow.cpp
+msgid "Install file…"
+msgstr "Installera fil…"
+
+#: src/storewindow.cpp
+msgid "No operations in progress."
+msgstr "Inga pågående åtgärder."
+
+#: src/storewindow.cpp
+msgid "Everything is up to date."
+msgstr "Allt är uppdaterat."
+
+#: src/storewindow.cpp
+msgid "Checking for updates…"
+msgstr "Söker efter uppdateringar…"
+
+#: src/storewindow.cpp
+msgid "Checking…"
+msgstr "Söker…"
+
+#: src/storewindow.cpp
+msgid "Refresh"
+msgstr "Uppdatera"
+
+#: src/storewindow.cpp
+msgid "Update all"
+msgstr "Uppdatera alla"
+
+#: src/storewindow.cpp src/sysupdate.cpp
+msgid "Authenticating system update…"
+msgstr "Autentiserar systemuppdatering…"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Updating {name}…"
+msgstr "Uppdaterar {name}…"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "{name} ready! Restart your computer to apply."
+msgstr "{name} är klar! Starta om datorn för att tillämpa."
+
+#: src/storewindow.cpp
+msgid "Could not update the system"
+msgstr "Kunde inte uppdatera systemet"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "{name} was updated"
+msgstr "{name} uppdaterades"
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Could not update {name}"
+msgstr "Kunde inte uppdatera {name}"
+
+#: src/storewindow.cpp
+msgid "No applications in this category."
+msgstr "Inga program i den här kategorin."
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Results in {category} for “{query}”"
+msgstr "Resultat i {category} för ”{query}”"
+
+#: src/storewindow.cpp
+msgid "Nothing found in this category."
+msgstr "Inget hittades i den här kategorin."
+
+#: src/storewindow.cpp
+#, python-brace-format
+msgid "Results for “{query}”"
+msgstr "Resultat för ”{query}”"
+
+#: src/storewindow.cpp
+msgid "Nothing found."
+msgstr "Inget hittades."
+
+#: src/storewindow.cpp
+msgid "No connection to Flathub. Try again in a moment."
+msgstr "Ingen anslutning till Flathub. Försök igen om en stund."
+
+#: src/storewindow.cpp
+msgid "Update source removed"
+msgstr "Uppdateringskälla borttagen"
+
+#: src/storewindow.cpp
+msgid "Update source saved"
+msgstr "Uppdateringskälla sparad"
+
+#: src/storewindow.cpp
+msgid "Could not save update source"
+msgstr "Kunde inte spara uppdateringskälla"
+
+#: data/lirio-appstore.desktop
+msgid "Application Store"
+msgstr "Programbutik"
+
+#: data/lirio-appstore.desktop
+msgid "Install and manage Flatpak and AppImage applications"
+msgstr "Installera och hantera Flatpak- och AppImage-program"
+
+msgid "Resolving shared libraries ({count} missing)…"
+msgstr "Löser delade bibliotek ({count} saknas)…"
+
+msgid "Looking up libraries in Debian repository…"
+msgstr "Söker efter bibliotek i Debian-förrådet…"
+
+msgid "Downloading runtime library {pkg}…"
+msgstr "Hämtar körningsbiblioteket {pkg}…"
+
+msgid "Copying application…"
+msgstr "Kopierar program…"
+
+msgid "Just me"
+msgstr "Bara för mig"
+
+msgid "All users"
+msgstr "Alla användare"
+
+msgid "Authenticating system-wide installation…"
+msgstr "Autentiserar systemomfattande installation…"
+
+msgid "Administrator authentication canceled or failed."
+msgstr "Administratörsautentisering avbröts eller misslyckades."
+
+msgid "Installed for all users"
+msgstr "Installerat för alla användare"
+
+msgid "Installed for all users (FUSE3)"
+msgstr "Installerat för alla användare (FUSE3)"
+
+msgid "Installed for your user"
+msgstr "Installerat för din användare"
+
+msgid "Installed for your user (FUSE3)"
+msgstr "Installerat för din användare (FUSE3)"

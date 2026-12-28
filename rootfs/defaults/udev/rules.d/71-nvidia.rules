@@ -1,0 +1,2 @@
+# Load nvidia-uvm and create /dev/nvidia* device nodes when the NVIDIA kernel module loads
+ACTION=="add", DEVPATH=="/bus/pci/drivers/nvidia", RUN+="/System/Binaries/nvidia-modprobe -c0 -u"

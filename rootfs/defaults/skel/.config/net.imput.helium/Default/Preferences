@@ -1,0 +1,19 @@
+{
+  "browser": {
+    "custom_chrome_frame": false,
+    "theme": {
+      "is_grayscale2": true
+    }
+  },
+  "helium": {
+    "browser": {
+      "layout": 2
+    },
+    "completed_onboarding": true
+  },
+  "vertical_tabs": {
+    "collapsed_state": true,
+    "expand_on_hover": true,
+    "uncollapsed_width": 200
+  }
+}

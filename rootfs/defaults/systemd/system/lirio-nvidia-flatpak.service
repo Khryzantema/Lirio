@@ -1,0 +1,13 @@
+[Unit]
+Description=Sync and pin Flatpak NVIDIA GL runtime for active Lírio slot
+After=network-online.target lirio-flathub-setup.service
+Wants=network-online.target
+ConditionPathExists=/sys/module/nvidia/version
+ConditionPathExists=!/Data/.lirio-live-mode
+
+[Service]
+Type=oneshot
+ExecStart=/System/Binaries/lirio-nvidia-flatpak sync
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Lightweight xdg-settings wrapper delegating default-web-browser to gio mime.
+action="${1:-}"
+prop="${2:-}"
+val="${3:-}"
+
+case "$prop" in
+    default-web-browser)
+        cur="$(/System/Binaries/gio mime x-scheme-handler/https 2>/dev/null | sed -n 's/^Default application for .*:[[:space:]]*//p' | head -n 1)"
+        case "$action" in
+            get)
+                printf '%s\n' "$cur"
+                ;;
+            check)
+                if [ "$cur" = "$val" ]; then echo "yes"; else echo "no"; fi
+                ;;
+            set)
+                for m in x-scheme-handler/http x-scheme-handler/https text/html application/xhtml+xml; do
+                    /System/Binaries/gio mime "$m" "$val" >/dev/null 2>&1 || true
+                done
+                ;;
+        esac
+        ;;
+    *)
+        exit 0
+        ;;
+esac

@@ -1,0 +1,13 @@
+[Unit]
+Description=Configure Flathub remote by default on Lírio Linux
+After=systemd-tmpfiles-setup.service local-fs.target
+ConditionPathExists=/System/Resources/flathub.flatpakrepo
+ConditionPathExists=!/Apps/flatpak/repo/config
+
+[Service]
+Type=oneshot
+ExecStart=/System/bin/flatpak remote-add --if-not-exists --system flathub /System/Resources/flathub.flatpakrepo
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

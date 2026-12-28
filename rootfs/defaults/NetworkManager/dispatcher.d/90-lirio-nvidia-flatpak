@@ -1,0 +1,6 @@
+#!/bin/sh
+# Trigger NVIDIA Flatpak runtime sync as soon as any network connection comes up
+[ "$2" = "up" ] || [ "$2" = "connectivity-change" ] || exit 0
+[ -r /sys/module/nvidia/version ] || exit 0
+[ ! -e /Data/.lirio-live-mode ] || exit 0
+exec /System/Binaries/systemctl start --no-block lirio-nvidia-flatpak.service

@@ -1,0 +1,60 @@
+#!/bin/sh
+# Assigns a random Cutefish avatar to any regular user (UID >= 1000) who does not have one yet.
+set -eu
+
+AVATAR_DIR="/System/Resources/cutefish/avatars"
+[ -d "$AVATAR_DIR" ] || exit 0
+
+set -- "$AVATAR_DIR"/*.jpg "$AVATAR_DIR"/*.png
+# Filter out unmatched globs
+AVATARS=""
+COUNT=0
+for f in "$@"; do
+    [ -f "$f" ] || continue
+    AVATARS="$AVATARS
+$f"
+    COUNT=$((COUNT + 1))
+done
+[ "$COUNT" -gt 0 ] || exit 0
+
+mkdir -p /var/lib/AccountsService/icons /var/lib/AccountsService/users
+
+pick_random_avatar() {
+    rnd=$(od -An -N2 -tu2 /dev/urandom 2>/dev/null | tr -d ' ')
+    [ -n "$rnd" ] || rnd=1
+    idx=$(( (rnd % COUNT) + 1 ))
+    printf '%s\n' "$AVATARS" | sed -n "$((idx + 1))p"
+}
+
+while IFS=: read -r user _ uid gid _ home _; do
+    [ -n "$uid" ] || continue
+    case "$uid" in *[!0-9]*) continue ;; esac
+    [ "$uid" -ge 1000 ] && [ "$uid" -lt 60000 ] || continue
+
+    icon_dst="/var/lib/AccountsService/icons/$user"
+    user_cfg="/var/lib/AccountsService/users/$user"
+    face_dst="$home/.face"
+
+    if [ -n "$home" ] && [ -d "$home" ]; then
+        if [ ! -s "$icon_dst" ] && [ ! -s "$face_dst" ]; then
+            chosen="$(pick_random_avatar)"
+            [ -f "$chosen" ] || continue
+            su -s /bin/sh "$user" -c 'cp "$1" "$2" && chmod 644 "$2"' -- "$chosen" "$face_dst"
+            cp "$face_dst" "$icon_dst"
+            chmod 644 "$icon_dst"
+        elif [ ! -s "$icon_dst" ] && [ -s "$face_dst" ] && [ ! -L "$face_dst" ]; then
+            su -s /bin/sh "$user" -c '[ -f "$1" ] && [ ! -L "$1" ] && cat "$1"' -- "$face_dst" > "$icon_dst.tmp"
+            if [ -s "$icon_dst.tmp" ]; then
+                mv "$icon_dst.tmp" "$icon_dst"
+                chmod 644 "$icon_dst"
+            else
+                rm -f "$icon_dst.tmp"
+            fi
+        fi
+    fi
+
+    if [ ! -f "$user_cfg" ] && [ -s "$icon_dst" ]; then
+        printf '[User]\nIcon=%s\nSystemAccount=false\n' "$icon_dst" > "$user_cfg"
+        chmod 644 "$user_cfg"
+    fi
+done < /etc/passwd

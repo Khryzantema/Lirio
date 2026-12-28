@@ -1,0 +1,503 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: lirio-appstore\n"
+"Language: it\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Application"
+msgstr "Applicazione"
+
+msgid "Could not open the AppImage file."
+msgstr "Impossibile aprire il file AppImage."
+
+msgid "No write permission in {dir}"
+msgstr "Nessun permesso di scrittura in {dir}"
+
+msgid "Failed to read the FUSE3 runtime."
+msgstr "Impossibile leggere il runtime FUSE3."
+
+msgid "Write error while saving the AppImage."
+msgstr "Errore di scrittura durante il salvataggio dell'AppImage."
+
+msgid "Failed to finalize file: {error}"
+msgstr "Impossibile completare il file: {error}"
+
+msgid "New version"
+msgstr "Nuova versione"
+
+msgid "File not found."
+msgstr "File non trovato."
+
+msgid "File is too small to be an AppImage."
+msgstr "Il file è troppo piccolo per essere un AppImage."
+
+msgid "Could not read file."
+msgstr "Impossibile leggere il file."
+
+msgid "This file is not a valid ELF AppImage."
+msgstr "Questo file non è un AppImage ELF valido."
+
+msgid "Only 64-bit (x86_64) AppImages are supported."
+msgstr "Sono supportati solo AppImage a 64 bit (x86_64)."
+
+msgid "Invalid AppImage ELF header."
+msgstr "Intestazione ELF AppImage non valida."
+
+msgid "This binary does not appear to be a valid AppImage."
+msgstr "Questo binario non sembra essere un AppImage valido."
+
+msgid "AppImage · Converted to FUSE3"
+msgstr "AppImage · Convertito a FUSE3"
+
+msgid "Installed at {path}"
+msgstr "Installato in {path}"
+
+msgid "Legacy FUSE2 runtime automatically converted to Lírio's native FUSE3."
+msgstr "Runtime FUSE2 obsoleto convertito automaticamente nel FUSE3 nativo di Lírio."
+
+msgid "Inspecting AppImage…"
+msgstr "Analisi AppImage…"
+
+msgid "Canceled"
+msgstr "Annullato"
+
+msgid "Converting runtime to FUSE3…"
+msgstr "Conversione runtime a FUSE3…"
+
+msgid "Copying application to /Apps/appimage…"
+msgstr "Copia dell'applicazione in /Apps/appimage…"
+
+msgid "Extracting icon and menu entry…"
+msgstr "Estrazione icona e voce di menu…"
+
+msgid "Finalizing installation…"
+msgstr "Completamento installazione…"
+
+msgid "Installed"
+msgstr "Installate"
+
+msgid "automatic"
+msgstr "automatica"
+
+msgid "Static URL"
+msgstr "URL statico"
+
+msgid "Not configured"
+msgstr "Non configurata"
+
+msgid "AppImage not found."
+msgstr "AppImage non trovato."
+
+msgid "Downloading update…"
+msgstr "Download aggiornamento…"
+
+msgid "Downloading update ({done} / {total} MB)…"
+msgstr "Download aggiornamento ({done} / {total} MB)…"
+
+msgid "Failed to download update."
+msgstr "Impossibile scaricare l'aggiornamento."
+
+msgid "Applying update…"
+msgstr "Applicazione aggiornamento…"
+
+msgid "Proprietary"
+msgstr "Proprietaria"
+
+msgid "Back"
+msgstr "Indietro"
+
+msgid "Unknown"
+msgstr "Sconosciuto"
+
+msgid "Cancel"
+msgstr "Annulla"
+
+msgid "Uninstall"
+msgstr "Disinstalla"
+
+msgid "About"
+msgstr "Informazioni"
+
+msgid "No description available."
+msgstr "Nessuna descrizione disponibile."
+
+msgid "Information"
+msgstr "Dettagli"
+
+msgid "Developer"
+msgstr "Sviluppatore"
+
+msgid "Category"
+msgstr "Categoria"
+
+msgid "License"
+msgstr "Licenza"
+
+msgid "Identifier"
+msgstr "Identificatore"
+
+msgid "AppImage Updates"
+msgstr "Aggiornamenti (AppImage)"
+
+msgid "Current source: {source}"
+msgstr "Origine attuale: {source}"
+
+msgid "GitHub/GitLab/Codeberg URL or direct link (use * for version)"
+msgstr "URL GitHub/GitLab/Codeberg o link diretto (usa * per la versione)"
+
+msgid "Save"
+msgstr "Salva"
+
+msgid "Get"
+msgstr "Ottieni"
+
+msgid "Update"
+msgstr "Aggiorna"
+
+msgid "Updating…"
+msgstr "Aggiornamento…"
+
+msgid "Open"
+msgstr "Apri"
+
+msgid "Installing…"
+msgstr "Installazione…"
+
+msgid "Removing…"
+msgstr "Rimozione…"
+
+msgid "Restart"
+msgstr "Riavvia"
+
+msgid "Try again"
+msgstr "Riprova"
+
+msgid "Preparing…"
+msgstr "Preparazione…"
+
+msgid "Preparing installation…"
+msgstr "Preparazione installazione…"
+
+msgid "Adding Flatpak repository…"
+msgstr "Aggiunta repository Flatpak…"
+
+msgid "Repository added"
+msgstr "Repository aggiunto"
+
+msgid "Preparing Flatpak installation…"
+msgstr "Preparazione installazione Flatpak…"
+
+msgid "Checking update…"
+msgstr "Verifica aggiornamento…"
+
+msgid "Removing application…"
+msgstr "Rimozione applicazione…"
+
+msgid "Install Application"
+msgstr "Installa applicazione"
+
+msgid "Drag the app to Apps to install"
+msgstr "Trascina l'app su Apps per installare"
+
+msgid "Install"
+msgstr "Installa"
+
+msgid "Invalid AppImage file"
+msgstr "File AppImage non valido"
+
+msgid "Automatic FUSE3 conversion"
+msgstr "Conversione automatica a FUSE3"
+
+msgid "Native FUSE3"
+msgstr "FUSE3 nativo"
+
+msgid "Flatpak package"
+msgstr "Pacchetto Flatpak"
+
+msgid "Flatpak reference (installs via remote)"
+msgstr "Riferimento Flatpak (installa da remoto)"
+
+msgid "Flatpak repository"
+msgstr "Repository Flatpak"
+
+msgid "Unsupported format"
+msgstr "Formato non supportato"
+
+msgid "Use .AppImage, .flatpak, .flatpakref, or .flatpakrepo files."
+msgstr "Usa file .AppImage, .flatpak, .flatpakref o .flatpakrepo."
+
+msgid "Install {name}"
+msgstr "Installa {name}"
+
+msgid "Starting installation…"
+msgstr "Avvio installazione…"
+
+msgid "{name} installed"
+msgstr "{name} installato"
+
+msgid "Installed in /Apps/appimage (FUSE3)"
+msgstr "Installato in /Apps/appimage (FUSE3)"
+
+msgid "Installed in /Apps/appimage"
+msgstr "Installato in /Apps/appimage"
+
+msgid "Failed to install AppImage."
+msgstr "Impossibile installare AppImage."
+
+msgid "Flatpak application installed successfully"
+msgstr "Applicazione Flatpak installata con successo"
+
+msgid "Installation canceled"
+msgstr "Installazione annullata"
+
+msgid "Installation failed (exit code {code})"
+msgstr "Installazione non riuscita (codice {code})"
+
+msgid "Drag the icon to Apps or click Install"
+msgstr "Trascina l'icona su Apps o fai clic su Installa"
+
+msgid "Close"
+msgstr "Chiudi"
+
+msgid "Done"
+msgstr "Fatto"
+
+msgid "CATEGORIES"
+msgstr "CATEGORIE"
+
+msgid "Search"
+msgstr "Cerca"
+
+msgid "Discover"
+msgstr "Esplora"
+
+msgid "Operations"
+msgstr "Operazioni"
+
+msgid "Updates"
+msgstr "Aggiornamenti"
+
+msgid "Office"
+msgstr "Ufficio"
+
+msgid "Internet"
+msgstr "Internet"
+
+msgid "Multimedia"
+msgstr "Multimedia"
+
+msgid "Games"
+msgstr "Giochi"
+
+msgid "Graphics"
+msgstr "Grafica"
+
+msgid "Development"
+msgstr "Sviluppo"
+
+msgid "Education"
+msgstr "Istruzione"
+
+msgid "Science"
+msgstr "Scienza"
+
+msgid "System"
+msgstr "Sistema"
+
+msgid "Utilities"
+msgstr "Utilità"
+
+msgid "Applications"
+msgstr "Applicazioni"
+
+msgid "App Store"
+msgstr "Negozio"
+
+msgid "Operation failed — click Try again"
+msgstr "Operazione non riuscita — fai clic su Riprova"
+
+msgid "Operating system • Slot A/B/C"
+msgstr "Sistema operativo • Slot A/B/C"
+
+msgid "Runtime"
+msgstr "Runtime"
+
+msgid "User"
+msgstr "Utente"
+
+msgid "Install package (.AppImage / .flatpak)"
+msgstr "Installa pacchetto (.AppImage / .flatpak)"
+
+msgid "Applications (*.AppImage, *.flatpak, *.flatpakref, *.flatpakrepo)"
+msgstr "Applicazioni (*.AppImage, *.flatpak, *.flatpakref, *.flatpakrepo)"
+
+msgid "Unsupported format. Use .AppImage, .flatpak, or .flatpakref."
+msgstr "Formato non supportato. Usa .AppImage, .flatpak o .flatpakref."
+
+msgid "Featured"
+msgstr "In evidenza"
+
+msgid "Trending"
+msgstr "Di tendenza"
+
+msgid "Operation canceled"
+msgstr "Operazione annullata"
+
+msgid "{name} was removed"
+msgstr "{name} è stato rimosso"
+
+msgid "Could not remove {name}"
+msgstr "Impossibile rimuovere {name}"
+
+msgid "Removing {name}…"
+msgstr "Rimozione di {name}…"
+
+msgid "Update ready ({version}) — restart to apply"
+msgstr "Aggiornamento pronto ({version}) — riavvia per applicare"
+
+msgid "System update ({current} → {available})"
+msgstr "Aggiornamento di sistema ({current} → {available})"
+
+msgid "New atomic Lírio Linux image written to an inactive A/B/C slot. Your current system stays intact and the update takes effect after restarting."
+msgstr "Nuova immagine atomica di Lírio Linux scritta in uno slot inattivo (A/B/C). Il sistema attuale resta intatto e l'aggiornamento diventa attivo dopo il riavvio."
+
+msgid "Flatpak Runtime"
+msgstr "Runtime Flatpak"
+
+msgid "Flatpak environment component used by installed applications. Updating it brings security fixes and compatibility improvements."
+msgstr "Componente Flatpak usato dalle applicazioni installate. Aggiornarlo porta correzioni di sicurezza e miglioramenti di compatibilità."
+
+msgid "Flatpak Application"
+msgstr "Applicazione Flatpak"
+
+msgid "Update published on Flathub."
+msgstr "Aggiornamento pubblicato su Flathub."
+
+msgid "Installing {name}…"
+msgstr "Installazione di {name}…"
+
+msgid "{name} was installed"
+msgstr "{name} è stato installato"
+
+msgid "Could not install {name}"
+msgstr "Impossibile installare {name}"
+
+msgid ""
+"Flatpak catalogue not found.\n"
+"Run `flatpak update --appstream flathub`."
+msgstr ""
+"Catalogo Flatpak non trovato.\n"
+"Esegui `flatpak update --appstream flathub`."
+
+msgid "No applications installed yet."
+msgstr "Nessuna applicazione installata."
+
+msgid "Install file…"
+msgstr "Installa file…"
+
+msgid "No operations in progress."
+msgstr "Nessuna operazione in corso."
+
+msgid "Everything is up to date."
+msgstr "Tutto è aggiornato."
+
+msgid "Checking for updates…"
+msgstr "Ricerca aggiornamenti…"
+
+msgid "Checking…"
+msgstr "Verifica…"
+
+msgid "Refresh"
+msgstr "Aggiorna lista"
+
+msgid "Update all"
+msgstr "Aggiorna tutto"
+
+msgid "Authenticating system update…"
+msgstr "Autenticazione aggiornamento di sistema…"
+
+msgid "Updating {name}…"
+msgstr "Aggiornamento di {name}…"
+
+msgid "{name} ready! Restart your computer to apply."
+msgstr "{name} pronto! Riavvia il computer per applicare."
+
+msgid "Could not update the system"
+msgstr "Impossibile aggiornare il sistema"
+
+msgid "{name} was updated"
+msgstr "{name} è stato aggiornato"
+
+msgid "Could not update {name}"
+msgstr "Impossibile aggiornare {name}"
+
+msgid "No applications in this category."
+msgstr "Nessuna applicazione in questa categoria."
+
+msgid "Results in {category} for “{query}”"
+msgstr "Risultati in {category} per “{query}”"
+
+msgid "Nothing found in this category."
+msgstr "Nessun risultato in questa categoria."
+
+msgid "Results for “{query}”"
+msgstr "Risultati per “{query}”"
+
+msgid "Nothing found."
+msgstr "Nessun risultato."
+
+msgid "No connection to Flathub. Try again in a moment."
+msgstr "Nessuna connessione a Flathub. Riprova tra un momento."
+
+msgid "Update source removed"
+msgstr "Origine di aggiornamento rimossa"
+
+msgid "Update source saved"
+msgstr "Origine di aggiornamento salvata"
+
+msgid "Could not save update source"
+msgstr "Impossibile salvare l'origine di aggiornamento"
+
+msgid "Application Store"
+msgstr "Negozio di applicazioni"
+
+msgid "Install and manage Flatpak and AppImage applications"
+msgstr "Installa e gestisci applicazioni Flatpak e AppImage"
+
+msgid "Resolving shared libraries ({count} missing)…"
+msgstr "Risoluzione librerie condivise ({count} mancanti)…"
+
+msgid "Looking up libraries in Debian repository…"
+msgstr "Ricerca librerie nel repository Debian…"
+
+msgid "Downloading runtime library {pkg}…"
+msgstr "Download della libreria runtime {pkg}…"
+
+msgid "Copying application…"
+msgstr "Copia dell'applicazione…"
+
+msgid "Just me"
+msgstr "Solo per me"
+
+msgid "All users"
+msgstr "Tutti gli utenti"
+
+msgid "Authenticating system-wide installation…"
+msgstr "Autenticazione installazione di sistema…"
+
+msgid "Administrator authentication canceled or failed."
+msgstr "Autenticazione amministratore annullata o non riuscita."
+
+msgid "Installed for all users"
+msgstr "Installato per tutti gli utenti"
+
+msgid "Installed for all users (FUSE3)"
+msgstr "Installato per tutti gli utenti (FUSE3)"
+
+msgid "Installed for your user"
+msgstr "Installato solo per il tuo utente"
+
+msgid "Installed for your user (FUSE3)"
+msgstr "Installato solo per il tuo utente (FUSE3)"

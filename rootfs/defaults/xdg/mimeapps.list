@@ -1,0 +1,26 @@
+[Default Applications]
+x-scheme-handler/http=lirio-appimage-helium.desktop
+x-scheme-handler/https=lirio-appimage-helium.desktop
+text/html=lirio-appimage-helium.desktop
+application/xhtml+xml=lirio-appimage-helium.desktop
+inode/directory=cutefish-filemanager.desktop
+text/plain=cutefish-text-editor.desktop
+text/markdown=cutefish-text-editor.desktop
+text/x-shellscript=cutefish-text-editor.desktop
+text/calendar=cutefish-calendar.desktop
+image/png=cutefish-preview.desktop
+image/jpeg=cutefish-preview.desktop
+image/webp=cutefish-preview.desktop
+image/gif=cutefish-preview.desktop
+image/svg+xml=cutefish-preview.desktop
+image/bmp=cutefish-preview.desktop
+application/vnd.appimage=lirio-appstore.desktop
+application/x-iso9660-appimage=lirio-appstore.desktop
+application/vnd.flatpak=lirio-appstore.desktop
+application/vnd.flatpak.ref=lirio-appstore.desktop
+application/vnd.flatpak.repo=lirio-appstore.desktop
+application/vnd.microsoft.portable-executable=raven-lirio.desktop
+application/x-ms-dos-executable=raven-lirio.desktop
+application/x-msdownload=raven-lirio.desktop
+application/x-dosexec=raven-lirio.desktop
+application/x-msi=raven-lirio.desktop

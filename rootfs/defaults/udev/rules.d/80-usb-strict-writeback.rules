@@ -1,0 +1,3 @@
+# Limita buffer de escrita suja em pendrives/discos removíveis USB (progresso real de cópia e ejeção instantânea)
+ACTION=="add|change", SUBSYSTEM=="bdi", ENV{DEVPATH}=="*/usb*", ATTR{strict_limit}="1", ATTR{max_bytes}="16777216"
+ACTION=="add|change", SUBSYSTEM=="block", ATTR{removable}=="1", ATTR{bdi/strict_limit}="1", ATTR{bdi/max_bytes}="16777216"

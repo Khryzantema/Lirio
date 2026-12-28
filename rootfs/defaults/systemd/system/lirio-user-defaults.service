@@ -1,0 +1,11 @@
+[Unit]
+Description=Write Cutefish GTK defaults for regular users
+Before=cutefish-dm.service
+After=local-fs.target systemd-tmpfiles-setup.service
+
+[Service]
+Type=oneshot
+ExecStart=/System/Binaries/lirio-user-defaults
+
+[Install]
+WantedBy=multi-user.target
