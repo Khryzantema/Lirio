@@ -2989,3 +2989,72 @@ msgstr "هادئ"
 
 msgid "Vivid"
 msgstr "زاهي"
+
+msgid "Graphics"
+msgstr "بطاقة الرسومات"
+
+msgid "Scheduler"
+msgstr "المُجدوِل"
+
+msgid "Active scheduler"
+msgstr "المُجدوِل النشط"
+
+msgid "Physical cores"
+msgstr "الأنوية الفيزيائية"
+
+msgid "CPU Scheduler"
+msgstr "مُجدوِل المعالج"
+
+msgid "BORE (Default)"
+msgstr "BORE (افتراضي)"
+
+msgid "Burst-oriented interactive scheduler tuned for desktop responsiveness"
+msgstr "مُجدوِل تفاعلي مُحسَّن لاستجابة سطح المكتب"
+
+msgid "EEVDF (Standard Linux)"
+msgstr "EEVDF (لينكس القياسي)"
+
+msgid "Mainline Linux fair scheduler without burst adjustments"
+msgstr "مُجدوِل نواة لينكس القياسي"
+
+msgid "Lírio Turbo (sched_ext)"
+msgstr "Lírio Turbo (sched_ext)"
+
+msgid "Packs tasks into preferred boost cores and overflows automatically under heavy load"
+msgstr "يجمع المهام في أنوية التعزيز المفضلة ويتوسع تلقائياً عند الضغط العالي"
+
+msgid "Low-Latency Gaming (sched_ext)"
+msgstr "زمن استجابة منخفض / ألعاب (sched_ext)"
+
+msgid "Short 2 ms time slices spread across idle physical cores"
+msgstr "شرائح زمنية قصيرة (2 مللي ثانية) موزعة على الأنوية الفيزيائية الخاملة"
+
+msgid "Lírio Turbo Boost Packing"
+msgstr "أنوية التعزيز (Lírio Turbo)"
+
+msgid "Preferred boost cores: {n}"
+msgstr "أنوية التعزيز المفضلة: {n}"
+
+msgid "Keeps active tasks inside these physical cores to hold maximum turbo frequency, automatically overflowing to all remaining cores when load exceeds them."
+msgstr "يبقي المهام النشطة داخل هذه الأنوية الفيزيائية للحفاظ على أقصى تردد توربو ويتوسع تلقائياً لبقية الأنوية عند زيادة الحمل."
+
+msgid "Custom boost cores"
+msgstr "تحديد أنوية التعزيز يدوياً"
+
+msgid "Cores"
+msgstr "الأنوية"
+
+msgid "{n} cores"
+msgstr "{n} أنوية"
+
+msgid "{total} ({boost} boost)"
+msgstr "{total} ({boost} تعزيز)"
+
+msgid "Manual: keeping tasks on {n} of {total} physical cores for higher boost clocks, overflowing automatically to remaining cores under load."
+msgstr "يدوي: يبقي المهام على {n} من {total} نواة فيزيائية لتردد أعلى ويتوسع تلقائياً عند الضغط."
+
+msgid "Automatic ({n} of {total} physical cores): packs active tasks for higher boost clocks and overflows automatically to all remaining cores under load."
+msgstr "تلقائي ({n} من {total} نواة فيزيائية): يجمع المهام لتردد أعلى ويتوسع تلقائياً عند الضغط."
+
+msgid "Could not switch scheduler (authentication canceled or unsupported)."
+msgstr "تعذر تبديل المُجدوِل (تم إلغاء المصادقة أو غير مدعوم)."

@@ -12,3 +12,4 @@ aplicar-lirio-hide.sh
 tools/*/build/
 tools/*/target/
 *.zip
+justfile.local

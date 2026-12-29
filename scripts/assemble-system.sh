@@ -117,13 +117,13 @@ ln -sfn Libraries "$DEST/lib64"
 ln -sfn Libraries "$DEST/libexec"
 ln -sfn Resources "$DEST/share"
 
-# default.target = graphical (inicia a tela de login cutefish-dm no tty1, mantendo tty2 e serial ttyS0 livres)
+# default.target = graphical (inicia a tela de login cutefish-dm no tty1, sessão no tty2, mantendo tty3 e serial ttyS0 livres)
 ln -sfn graphical.target "$DEST/Libraries/systemd/system/default.target"
 
 # ativa o D-Bus de sistema (o logind precisa dele), display manager e serviços de rede/hora
 UD="$DEST/Libraries/systemd/system"
 mkdir -p "$UD/sockets.target.wants" "$UD/multi-user.target.wants" "$UD/graphical.target.wants" "$UD/sysinit.target.wants" "$UD/getty.target.wants"
-ln -sfn ../getty@.service           "$UD/getty.target.wants/getty@tty2.service"
+ln -sfn ../getty@.service           "$UD/getty.target.wants/getty@tty3.service"
 ln -sfn cutefish-dm.service         "$UD/display-manager.service"
 ln -sfn ../cutefish-dm.service      "$UD/graphical.target.wants/cutefish-dm.service"
 ln -sfn ../dbus.socket              "$UD/sockets.target.wants/dbus.socket"

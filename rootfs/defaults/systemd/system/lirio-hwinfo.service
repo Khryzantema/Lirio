@@ -1,0 +1,13 @@
+[Unit]
+Description=Probe GPU and SMBIOS RAM details for Lírio Settings
+DefaultDependencies=no
+After=systemd-udev-settle.service
+Before=cutefish-dm.service
+
+[Service]
+Type=oneshot
+ExecStart=/System/Binaries/lirio-hwinfo
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -565,6 +565,14 @@ void Daemon::launchSession(PendingStart start)
     if (!m_login)
         return;
 
+    const bool hadSplash = start.autologin && m_bootSplash;
+    if (hadSplash) {
+        // Release Plymouth's DRM master before the autologin compositor starts
+        // so it never blocks on DRM EBUSY and falls back to the login screen,
+        // while keeping the splash frame frozen on VT1 until VT2 is ready.
+        releaseBootSplash();
+        setGraphicsMode(m_config.greeterVt);
+    }
     setGraphicsMode(m_config.sessionVt);
     m_greeterSpent = true;
 
@@ -577,18 +585,18 @@ void Daemon::launchSession(PendingStart start)
         CF_WARNING(base::LogCategory::defaultCategory()) << "Session:" << message;
     };
     const bool relogin = start.autologin && m_config.autologinRelogin;
-    session->onStarted = [this, session, relogin](const std::string &id) {
-        whenControlled(session, m_config.sessionVt, [this, session, id, relogin](bool controlled) {
+    session->onStarted = [this, session, relogin, hadSplash](const std::string &id) {
+        whenControlled(session, m_config.sessionVt, [this, session, id, relogin, hadSplash](bool controlled) {
             if (m_session.get() != session)
                 return;
 
-            // An automatic login takes the display from the boot splash itself.
-            // A deactivated plymouth never lets its VT go, and once it has quit
-            // with its splash retained the VT stays in KD_GRAPHICS with VT_AUTO,
-            // where the kernel ignores every switch away from it.
-            if (controlled && m_bootSplash) {
+            // Release KD_GRAPHICS on the splash VT right before switching to sessionVt,
+            // since a VT in KD_GRAPHICS with VT_AUTO ignores kernel VT switches away.
+            if (controlled && (hadSplash || m_bootSplash)) {
                 releaseBootSplash();
-                restoreTextMode(activeVt());
+                const int cur = activeVt();
+                if (cur > 0 && cur != m_config.sessionVt)
+                    restoreTextMode(cur);
             }
 
             // Never switch to a VT nobody took; end the session instead.

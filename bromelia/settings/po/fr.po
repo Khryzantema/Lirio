@@ -2960,3 +2960,72 @@ msgstr "Doux"
 
 msgid "Vivid"
 msgstr "Vif"
+
+msgid "Graphics"
+msgstr "Carte graphique"
+
+msgid "Scheduler"
+msgstr "Ordonnanceur"
+
+msgid "Active scheduler"
+msgstr "Ordonnanceur actif"
+
+msgid "Physical cores"
+msgstr "Cœurs physiques"
+
+msgid "CPU Scheduler"
+msgstr "Ordonnanceur CPU"
+
+msgid "BORE (Default)"
+msgstr "BORE (Par défaut)"
+
+msgid "Burst-oriented interactive scheduler tuned for desktop responsiveness"
+msgstr "Ordonnanceur interactif optimisé pour la réactivité du bureau"
+
+msgid "EEVDF (Standard Linux)"
+msgstr "EEVDF (Linux standard)"
+
+msgid "Mainline Linux fair scheduler without burst adjustments"
+msgstr "Ordonnanceur standard du noyau Linux"
+
+msgid "Lírio Turbo (sched_ext)"
+msgstr "Lírio Turbo (sched_ext)"
+
+msgid "Packs tasks into preferred boost cores and overflows automatically under heavy load"
+msgstr "Regroupe les tâches sur les cœurs turbo préférés et déborde automatiquement sous forte charge"
+
+msgid "Low-Latency Gaming (sched_ext)"
+msgstr "Jeux faible latence (sched_ext)"
+
+msgid "Short 2 ms time slices spread across idle physical cores"
+msgstr "Tranches courtes de 2 ms réparties sur les cœurs physiques libres"
+
+msgid "Lírio Turbo Boost Packing"
+msgstr "Cœurs Turbo (Lírio Turbo)"
+
+msgid "Preferred boost cores: {n}"
+msgstr "Cœurs turbo préférés : {n}"
+
+msgid "Keeps active tasks inside these physical cores to hold maximum turbo frequency, automatically overflowing to all remaining cores when load exceeds them."
+msgstr "Maintient les tâches actives sur ces cœurs physiques pour conserver la fréquence turbo maximale, en débordant automatiquement vers les autres cœurs en cas de forte charge."
+
+msgid "Custom boost cores"
+msgstr "Définir les cœurs manuellement"
+
+msgid "Cores"
+msgstr "Cœurs"
+
+msgid "{n} cores"
+msgstr "{n} cœurs"
+
+msgid "{total} ({boost} boost)"
+msgstr "{total} ({boost} boost)"
+
+msgid "Manual: keeping tasks on {n} of {total} physical cores for higher boost clocks, overflowing automatically to remaining cores under load."
+msgstr "Manuel : concentre les tâches sur {n} des {total} cœurs physiques pour un boost plus élevé, avec débordement automatique sous charge."
+
+msgid "Automatic ({n} of {total} physical cores): packs active tasks for higher boost clocks and overflows automatically to all remaining cores under load."
+msgstr "Automatique ({n} sur {total} cœurs physiques) : regroupe les tâches pour un boost plus élevé et déborde automatiquement sous charge."
+
+msgid "Could not switch scheduler (authentication canceled or unsupported)."
+msgstr "Impossible de changer d’ordonnanceur (authentification annulée ou non pris en charge)."

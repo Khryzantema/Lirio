@@ -2967,3 +2967,72 @@ msgstr "Приглушённый"
 
 msgid "Vivid"
 msgstr "Насыщенный"
+
+msgid "Graphics"
+msgstr "Графика"
+
+msgid "Scheduler"
+msgstr "Планировщик"
+
+msgid "Active scheduler"
+msgstr "Активный планировщик"
+
+msgid "Physical cores"
+msgstr "Физические ядра"
+
+msgid "CPU Scheduler"
+msgstr "Планировщик ЦП"
+
+msgid "BORE (Default)"
+msgstr "BORE (По умолчанию)"
+
+msgid "Burst-oriented interactive scheduler tuned for desktop responsiveness"
+msgstr "Интерактивный планировщик для высокой отзывчивости рабочего стола"
+
+msgid "EEVDF (Standard Linux)"
+msgstr "EEVDF (Стандартный Linux)"
+
+msgid "Mainline Linux fair scheduler without burst adjustments"
+msgstr "Стандартный планировщик ядра Linux"
+
+msgid "Lírio Turbo (sched_ext)"
+msgstr "Lírio Turbo (sched_ext)"
+
+msgid "Packs tasks into preferred boost cores and overflows automatically under heavy load"
+msgstr "Размещает задачи на выбранных турбо-ядрах и автоматически распределяет на остальные при нагрузке"
+
+msgid "Low-Latency Gaming (sched_ext)"
+msgstr "Низкая задержка / Игры (sched_ext)"
+
+msgid "Short 2 ms time slices spread across idle physical cores"
+msgstr "Короткие кванты 2 мс по свободным физическим ядрам"
+
+msgid "Lírio Turbo Boost Packing"
+msgstr "Турбо-ядра (Lírio Turbo)"
+
+msgid "Preferred boost cores: {n}"
+msgstr "Предпочитаемые турбо-ядра: {n}"
+
+msgid "Keeps active tasks inside these physical cores to hold maximum turbo frequency, automatically overflowing to all remaining cores when load exceeds them."
+msgstr "Удерживает активные задачи на этих физических ядрах для максимальной турбо-частоты и автоматически задействует остальные ядра при росте нагрузки."
+
+msgid "Custom boost cores"
+msgstr "Задать турбо-ядра вручную"
+
+msgid "Cores"
+msgstr "Ядра"
+
+msgid "{n} cores"
+msgstr "{n} ядер"
+
+msgid "{total} ({boost} boost)"
+msgstr "{total} ({boost} турбо)"
+
+msgid "Manual: keeping tasks on {n} of {total} physical cores for higher boost clocks, overflowing automatically to remaining cores under load."
+msgstr "Вручную: удерживает задачи на {n} из {total} физических ядер для более высокого буста с авторасширением под нагрузкой."
+
+msgid "Automatic ({n} of {total} physical cores): packs active tasks for higher boost clocks and overflows automatically to all remaining cores under load."
+msgstr "Автоматически ({n} из {total} физических ядер): группирует задачи для высокого буста и автоматически использует остальные ядра под нагрузкой."
+
+msgid "Could not switch scheduler (authentication canceled or unsupported)."
+msgstr "Не удалось переключить планировщик (аутентификация отменена или не поддерживается)."

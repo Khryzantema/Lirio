@@ -133,10 +133,13 @@ if [ "$LIVE_MODE" = "1" ]; then
         -o lowerdir=/newroot/System/Defaults/Config,upperdir=/mnt/persist_cfg/upper,workdir=/mnt/persist_cfg/work \
         /newroot/Config
     # Live ISO: pula a tela de login do cutefish-dm direto para o desktop (guest)
-    printf '[Autologin]\nUser=guest\n' > /newroot/Config/cutefish-dm.conf
+    printf '[Autologin]\nUser=guest\nRelogin=true\n' > /newroot/Config/cutefish-dm.conf
     mkdir -p /newroot/Config/sudoers.d && printf 'guest ALL=(ALL:ALL) NOPASSWD: ALL\n' > /newroot/Config/sudoers.d/99-live-guest && chmod 0440 /newroot/Config/sudoers.d/99-live-guest
     mkdir -p /newroot/Config/polkit-1/rules.d && printf 'polkit.addRule(function(action, subject) {\n    if (subject.user == "guest") {\n        return polkit.Result.YES;\n    }\n});\n' > /newroot/Config/polkit-1/rules.d/99-live-guest.rules
-    mkdir -p /newroot/Config/tmpfiles.d && printf 'd /Users/guest 0755 guest users -\nd /AppData/guest 0700 guest users -\nd /AppData/guest/config 0700 guest users -\nd /AppData/guest/local 0700 guest users -\nd /AppData/guest/local/share 0700 guest users -\nd /AppData/guest/local/share/flatpak 0755 guest users -\nd /AppData/guest/local/state 0700 guest users -\nd /AppData/guest/cache 0700 guest users -\n' > /newroot/Config/tmpfiles.d/lirio-live-guest.conf
+    mkdir -p /newroot/Users/guest /newroot/AppData/guest/config /newroot/AppData/guest/local/share/flatpak /newroot/AppData/guest/local/state /newroot/AppData/guest/cache
+    chmod 0755 /newroot/Users/guest /newroot/AppData/guest/local/share/flatpak
+    chmod 0700 /newroot/AppData/guest /newroot/AppData/guest/config /newroot/AppData/guest/local /newroot/AppData/guest/local/share /newroot/AppData/guest/local/state /newroot/AppData/guest/cache
+    chown -R 1000:100 /newroot/Users/guest /newroot/AppData/guest
     # Live ISO: monta Flathub pré-configurado via OverlayFS (sem gastar RAM)
     if [ -f /newroot/Data/.lirio-live/flatpak-seed.erofs ]; then
         mkdir -p /mnt/flatpak-seed /mnt/persist_fp/upper /mnt/persist_fp/work /newroot/Apps/flatpak

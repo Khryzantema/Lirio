@@ -2953,3 +2953,72 @@ msgstr "Dịu nhẹ"
 
 msgid "Vivid"
 msgstr "Rực rỡ"
+
+msgid "Graphics"
+msgstr "Đồ họa"
+
+msgid "Scheduler"
+msgstr "Bộ lập lịch"
+
+msgid "Active scheduler"
+msgstr "Bộ lập lịch đang dùng"
+
+msgid "Physical cores"
+msgstr "Nhân vật lý"
+
+msgid "CPU Scheduler"
+msgstr "Bộ lập lịch CPU"
+
+msgid "BORE (Default)"
+msgstr "BORE (Mặc định)"
+
+msgid "Burst-oriented interactive scheduler tuned for desktop responsiveness"
+msgstr "Bộ lập lịch tương tác tối ưu độ mượt cho máy tính để bàn"
+
+msgid "EEVDF (Standard Linux)"
+msgstr "EEVDF (Linux tiêu chuẩn)"
+
+msgid "Mainline Linux fair scheduler without burst adjustments"
+msgstr "Bộ lập lịch tiêu chuẩn của nhân Linux"
+
+msgid "Lírio Turbo (sched_ext)"
+msgstr "Lírio Turbo (sched_ext)"
+
+msgid "Packs tasks into preferred boost cores and overflows automatically under heavy load"
+msgstr "Gom tác vụ vào các nhân boost ưu tiên và tự động tràn sang nhân khác khi tải nặng"
+
+msgid "Low-Latency Gaming (sched_ext)"
+msgstr "Độ trễ thấp / Chơi game (sched_ext)"
+
+msgid "Short 2 ms time slices spread across idle physical cores"
+msgstr "Khoảng thời gian ngắn 2 ms phân bổ đều cho các nhân vật lý rảnh"
+
+msgid "Lírio Turbo Boost Packing"
+msgstr "Gom nhân Boost (Lírio Turbo)"
+
+msgid "Preferred boost cores: {n}"
+msgstr "Số nhân boost ưu tiên: {n}"
+
+msgid "Keeps active tasks inside these physical cores to hold maximum turbo frequency, automatically overflowing to all remaining cores when load exceeds them."
+msgstr "Giữ các tác vụ đang chạy trong các nhân vật lý này để duy trì xung nhịp turbo tối đa, tự động tràn sang các nhân còn lại khi tải vượt quá."
+
+msgid "Custom boost cores"
+msgstr "Tự chọn số nhân boost"
+
+msgid "Cores"
+msgstr "Nhân"
+
+msgid "{n} cores"
+msgstr "{n} nhân"
+
+msgid "{total} ({boost} boost)"
+msgstr "{total} ({boost} boost)"
+
+msgid "Manual: keeping tasks on {n} of {total} physical cores for higher boost clocks, overflowing automatically to remaining cores under load."
+msgstr "Thủ công: giữ tác vụ trên {n}/{total} nhân vật lý để giữ xung boost cao, tự động tràn sang nhân khác khi tải nặng."
+
+msgid "Automatic ({n} of {total} physical cores): packs active tasks for higher boost clocks and overflows automatically to all remaining cores under load."
+msgstr "Tự động ({n}/{total} nhân vật lý): gom tác vụ để giữ xung boost cao và tự động tràn sang nhân khác khi tải nặng."
+
+msgid "Could not switch scheduler (authentication canceled or unsupported)."
+msgstr "Không thể đổi bộ lập lịch (đã hủy xác thực hoặc không hỗ trợ)."

@@ -2960,3 +2960,72 @@ msgstr "Suave"
 
 msgid "Vivid"
 msgstr "Vívido"
+
+msgid "Graphics"
+msgstr "Gráficos"
+
+msgid "Scheduler"
+msgstr "Planificador"
+
+msgid "Active scheduler"
+msgstr "Planificador activo"
+
+msgid "Physical cores"
+msgstr "Núcleos físicos"
+
+msgid "CPU Scheduler"
+msgstr "Planificador de CPU"
+
+msgid "BORE (Default)"
+msgstr "BORE (Predeterminado)"
+
+msgid "Burst-oriented interactive scheduler tuned for desktop responsiveness"
+msgstr "Planificador interactivo optimizado para fluidez en el escritorio"
+
+msgid "EEVDF (Standard Linux)"
+msgstr "EEVDF (Linux estándar)"
+
+msgid "Mainline Linux fair scheduler without burst adjustments"
+msgstr "Planificador estándar del núcleo Linux"
+
+msgid "Lírio Turbo (sched_ext)"
+msgstr "Lírio Turbo (sched_ext)"
+
+msgid "Packs tasks into preferred boost cores and overflows automatically under heavy load"
+msgstr "Concentra tareas en los núcleos boost preferidos y desborda automáticamente bajo carga alta"
+
+msgid "Low-Latency Gaming (sched_ext)"
+msgstr "Baja latencia / Juegos (sched_ext)"
+
+msgid "Short 2 ms time slices spread across idle physical cores"
+msgstr "Intervalos cortos de 2 ms distribuidos entre núcleos físicos libres"
+
+msgid "Lírio Turbo Boost Packing"
+msgstr "Núcleos Boost (Lírio Turbo)"
+
+msgid "Preferred boost cores: {n}"
+msgstr "Núcleos boost preferidos: {n}"
+
+msgid "Keeps active tasks inside these physical cores to hold maximum turbo frequency, automatically overflowing to all remaining cores when load exceeds them."
+msgstr "Mantiene las tareas activas en estos núcleos físicos para sostener la frecuencia turbo máxima y desborda automáticamente al resto de núcleos cuando aumenta la carga."
+
+msgid "Custom boost cores"
+msgstr "Definir núcleos manualmente"
+
+msgid "Cores"
+msgstr "Núcleos"
+
+msgid "{n} cores"
+msgstr "{n} núcleos"
+
+msgid "{total} ({boost} boost)"
+msgstr "{total} ({boost} boost)"
+
+msgid "Manual: keeping tasks on {n} of {total} physical cores for higher boost clocks, overflowing automatically to remaining cores under load."
+msgstr "Manual: mantiene las tareas en {n} de {total} núcleos físicos para mayor boost y desborda automáticamente bajo carga."
+
+msgid "Automatic ({n} of {total} physical cores): packs active tasks for higher boost clocks and overflows automatically to all remaining cores under load."
+msgstr "Automático ({n} de {total} núcleos físicos): agrupa las tareas activas para mayor boost y desborda automáticamente bajo carga."
+
+msgid "Could not switch scheduler (authentication canceled or unsupported)."
+msgstr "No se pudo cambiar el planificador (autenticación cancelada o no compatible)."

@@ -2953,3 +2953,72 @@ msgstr "控えめ"
 
 msgid "Vivid"
 msgstr "鮮やか"
+
+msgid "Graphics"
+msgstr "グラフィックス"
+
+msgid "Scheduler"
+msgstr "スケジューラ"
+
+msgid "Active scheduler"
+msgstr "有効なスケジューラ"
+
+msgid "Physical cores"
+msgstr "物理コア数"
+
+msgid "CPU Scheduler"
+msgstr "CPU スケジューラ"
+
+msgid "BORE (Default)"
+msgstr "BORE (デフォルト)"
+
+msgid "Burst-oriented interactive scheduler tuned for desktop responsiveness"
+msgstr "デスクトップの応答性を重視した対話型スケジューラ"
+
+msgid "EEVDF (Standard Linux)"
+msgstr "EEVDF (標準 Linux)"
+
+msgid "Mainline Linux fair scheduler without burst adjustments"
+msgstr "標準の Linux カーネルスケジューラ"
+
+msgid "Lírio Turbo (sched_ext)"
+msgstr "Lírio Turbo (sched_ext)"
+
+msgid "Packs tasks into preferred boost cores and overflows automatically under heavy load"
+msgstr "優先ブーストコアにタスクを集約し、高負荷時に自動で他コアへ拡張"
+
+msgid "Low-Latency Gaming (sched_ext)"
+msgstr "低遅延ゲーミング (sched_ext)"
+
+msgid "Short 2 ms time slices spread across idle physical cores"
+msgstr "アイドル状態の物理コアへ2msの短いタイムスライスを配分"
+
+msgid "Lírio Turbo Boost Packing"
+msgstr "ブーストコア設定 (Lírio Turbo)"
+
+msgid "Preferred boost cores: {n}"
+msgstr "優先ブーストコア数: {n}"
+
+msgid "Keeps active tasks inside these physical cores to hold maximum turbo frequency, automatically overflowing to all remaining cores when load exceeds them."
+msgstr "最大ターボ周波数を維持するためタスクを指定した物理コア内に集約し、負荷が超過すると残りのコアへ自動的に振り分けます。"
+
+msgid "Custom boost cores"
+msgstr "ブーストコア数を手動設定"
+
+msgid "Cores"
+msgstr "コア数"
+
+msgid "{n} cores"
+msgstr "{n} コア"
+
+msgid "{total} ({boost} boost)"
+msgstr "{total} ({boost} ブースト)"
+
+msgid "Manual: keeping tasks on {n} of {total} physical cores for higher boost clocks, overflowing automatically to remaining cores under load."
+msgstr "手動: 高いブースト周波数を維持するため {total} 物理コア中 {n} コアに集約し、高負荷時に自動で他コアへ拡張します。"
+
+msgid "Automatic ({n} of {total} physical cores): packs active tasks for higher boost clocks and overflows automatically to all remaining cores under load."
+msgstr "自動 ({total} 物理コア中 {n} コア): タスクを集約して高いブーストを維持し、高負荷時に自動で残りのコアへ拡張します。"
+
+msgid "Could not switch scheduler (authentication canceled or unsupported)."
+msgstr "スケジューラを切り替えられませんでした（認証キャンセルまたは非対応）。"

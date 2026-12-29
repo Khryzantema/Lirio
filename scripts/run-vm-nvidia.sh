@@ -109,9 +109,13 @@ fi
 echo ">>> ISO: ${ISO_ABS:-none} | Disk: ${DISK_ABS:-none} | RAM: $RAM | CPUs: $CPUS | GPU: $GPU_LABEL | evdev: $EVDEV"
 [ "$EVDEV" = "1" ] && echo ">>> Ctrl Esq + Ctrl Dir alterna teclado/mouse entre Host e VM."
 
+mkdir -p /tmp/lirio-vm
+rm -f /tmp/lirio-vm/serial.sock
+
 docker rm -f lirio-vm >/dev/null 2>&1 || true
 exec docker run --rm --name lirio-vm \
     "${DEVICE_ARGS[@]}" \
+    -v /tmp/lirio-vm:/vm-sock \
     -v "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}:/run/user/1000" \
     -v /tmp/.X11-unix:/tmp/.X11-unix \
     "${GPU_ARGS[@]}" \
@@ -125,6 +129,7 @@ exec docker run --rm --name lirio-vm \
     -enable-kvm -cpu host -m "$RAM" -smp "$CPUS" \
     -device virtio-vga-gl,xres=1280,yres=720 \
     -display "$DISPLAY_OPTS" \
+    -serial unix:/vm-sock/serial.sock,server,nowait \
     "${QEMU_INPUT[@]}" \
     -netdev user,id=net0 -device virtio-net-pci,netdev=net0,romfile="" \
     -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \

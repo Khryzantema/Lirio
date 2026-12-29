@@ -2967,3 +2967,72 @@ msgstr "Stonowane"
 
 msgid "Vivid"
 msgstr "Żywe"
+
+msgid "Graphics"
+msgstr "Karta graficzna"
+
+msgid "Scheduler"
+msgstr "Planista"
+
+msgid "Active scheduler"
+msgstr "Aktywny planista"
+
+msgid "Physical cores"
+msgstr "Rdzenie fizyczne"
+
+msgid "CPU Scheduler"
+msgstr "Planista CPU"
+
+msgid "BORE (Default)"
+msgstr "BORE (Domyślny)"
+
+msgid "Burst-oriented interactive scheduler tuned for desktop responsiveness"
+msgstr "Interaktywny planista zoptymalizowany pod płynność pulpitu"
+
+msgid "EEVDF (Standard Linux)"
+msgstr "EEVDF (Standardowy Linux)"
+
+msgid "Mainline Linux fair scheduler without burst adjustments"
+msgstr "Standardowy planista jądra Linux"
+
+msgid "Lírio Turbo (sched_ext)"
+msgstr "Lírio Turbo (sched_ext)"
+
+msgid "Packs tasks into preferred boost cores and overflows automatically under heavy load"
+msgstr "Skupia zadania na preferowanych rdzeniach boost i automatycznie przechodzi na pozostałe pod obciążeniem"
+
+msgid "Low-Latency Gaming (sched_ext)"
+msgstr "Niskie opóźnienia / Gry (sched_ext)"
+
+msgid "Short 2 ms time slices spread across idle physical cores"
+msgstr "Krótkie kwanty czasu 2 ms rozdzielane na wolne rdzenie fizyczne"
+
+msgid "Lírio Turbo Boost Packing"
+msgstr "Rdzenie Boost (Lírio Turbo)"
+
+msgid "Preferred boost cores: {n}"
+msgstr "Preferowane rdzenie boost: {n}"
+
+msgid "Keeps active tasks inside these physical cores to hold maximum turbo frequency, automatically overflowing to all remaining cores when load exceeds them."
+msgstr "Utrzymuje aktywne zadania na tych rdzeniach fizycznych dla maksymalnego zegara turbo i automatycznie wykorzystuje pozostałe rdzenie przy dużym obciążeniu."
+
+msgid "Custom boost cores"
+msgstr "Ustaw rdzenie boost ręcznie"
+
+msgid "Cores"
+msgstr "Rdzenie"
+
+msgid "{n} cores"
+msgstr "{n} rdzeni"
+
+msgid "{total} ({boost} boost)"
+msgstr "{total} ({boost} boost)"
+
+msgid "Manual: keeping tasks on {n} of {total} physical cores for higher boost clocks, overflowing automatically to remaining cores under load."
+msgstr "Ręcznie: utrzymuje zadania na {n} z {total} rdzeni fizycznych dla wyższego zegara boost i automatycznie korzysta z reszty pod obciążeniem."
+
+msgid "Automatic ({n} of {total} physical cores): packs active tasks for higher boost clocks and overflows automatically to all remaining cores under load."
+msgstr "Automatycznie ({n} z {total} rdzeni fizycznych): skupia zadania dla wyższego zegara boost i automatycznie korzysta z reszty pod obciążeniem."
+
+msgid "Could not switch scheduler (authentication canceled or unsupported)."
+msgstr "Nie można zmienić planisty (uwierzytelnianie anulowane lub brak obsługi)."

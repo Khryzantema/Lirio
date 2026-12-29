@@ -2953,3 +2953,72 @@ msgstr "柔和"
 
 msgid "Vivid"
 msgstr "鮮豔"
+
+msgid "Graphics"
+msgstr "顯示卡"
+
+msgid "Scheduler"
+msgstr "排程器"
+
+msgid "Active scheduler"
+msgstr "目前排程器"
+
+msgid "Physical cores"
+msgstr "實體核心"
+
+msgid "CPU Scheduler"
+msgstr "CPU 排程器"
+
+msgid "BORE (Default)"
+msgstr "BORE（預設）"
+
+msgid "Burst-oriented interactive scheduler tuned for desktop responsiveness"
+msgstr "針對桌面回應速度最佳化的互動式排程器"
+
+msgid "EEVDF (Standard Linux)"
+msgstr "EEVDF（標準 Linux）"
+
+msgid "Mainline Linux fair scheduler without burst adjustments"
+msgstr "主線 Linux 標準排程器"
+
+msgid "Lírio Turbo (sched_ext)"
+msgstr "Lírio Turbo (sched_ext)"
+
+msgid "Packs tasks into preferred boost cores and overflows automatically under heavy load"
+msgstr "將任務集中於偏好的超頻核心，高負載時自動溢出至其餘核心"
+
+msgid "Low-Latency Gaming (sched_ext)"
+msgstr "低延遲遊戲 (sched_ext)"
+
+msgid "Short 2 ms time slices spread across idle physical cores"
+msgstr "在閒置實體核心間分配 2 ms 短時間片"
+
+msgid "Lírio Turbo Boost Packing"
+msgstr "超頻核心聚合 (Lírio Turbo)"
+
+msgid "Preferred boost cores: {n}"
+msgstr "偏好超頻核心數：{n}"
+
+msgid "Keeps active tasks inside these physical cores to hold maximum turbo frequency, automatically overflowing to all remaining cores when load exceeds them."
+msgstr "將活躍任務集中於這些實體核心以維持最高渦輪頻率，負載超出時自動溢出至其餘核心。"
+
+msgid "Custom boost cores"
+msgstr "手動設定超頻核心數"
+
+msgid "Cores"
+msgstr "核心數"
+
+msgid "{n} cores"
+msgstr "{n} 核"
+
+msgid "{total} ({boost} boost)"
+msgstr "{total}（{boost} 超頻）"
+
+msgid "Manual: keeping tasks on {n} of {total} physical cores for higher boost clocks, overflowing automatically to remaining cores under load."
+msgstr "手動：將任務集中在 {total} 個實體核心中的 {n} 個以維持更高超頻，高負載時自動溢出至其餘核心。"
+
+msgid "Automatic ({n} of {total} physical cores): packs active tasks for higher boost clocks and overflows automatically to all remaining cores under load."
+msgstr "自動（{total} 個實體核心中的 {n} 個）：集中任務以維持更高超頻，高負載時自動溢出至其餘核心。"
+
+msgid "Could not switch scheduler (authentication canceled or unsupported)."
+msgstr "無法切換排程器（已取消驗證或不支援）。"

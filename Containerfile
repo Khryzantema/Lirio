@@ -1345,15 +1345,15 @@ RUN --mount=type=cache,id=lirio-src,target=/cache \
     mkdir -p /tmp/fw /fw; \
     tar -xJf "$f" -C /tmp/fw --strip-components=1 \
        --wildcards \
-       '*/WHENCE' '*/nvidia' '*/amdgpu' '*/amd' '*/i915' '*/xe' '*/intel' '*/iwlwifi-*' \
-       '*/rtw88' '*/rtw89' '*/rtl_bt' '*/rtl_nic' '*/mediatek' '*/mt7601u.bin' \
+       '*/WHENCE' '*/nvidia' '*/amdgpu' '*/amd' '*/i915' '*/xe' '*/intel' \
+       '*/rtw88' '*/rtw89' '*/rtl_bt' '*/rtl_nic' '*/mediatek' \
        '*/ath11k' '*/ath12k' '*/brcm' '*/cypress' '*/ath10k' '*/ath9k_htc' '*/rtlwifi' \
        '*/qca' '*/ar3k' '*/ath3k-1.fw' '*/cirrus' '*/rt28*.bin' '*/rt30*.bin' '*/rt3290.bin'; \
     cp -a /tmp/fw/nvidia /tmp/fw/amdgpu /tmp/fw/amd /tmp/fw/i915 /tmp/fw/xe /tmp/fw/intel \
        /tmp/fw/rtw88 /tmp/fw/rtw89 /tmp/fw/rtl_bt /tmp/fw/rtl_nic /tmp/fw/mediatek \
        /tmp/fw/ath11k /tmp/fw/ath12k /tmp/fw/brcm /tmp/fw/cypress /tmp/fw/ath10k \
        /tmp/fw/ath9k_htc /tmp/fw/rtlwifi /tmp/fw/qca /tmp/fw/ar3k /tmp/fw/cirrus /fw/; \
-    cp -a /tmp/fw/iwlwifi-* /tmp/fw/mt7601u.bin /tmp/fw/ath3k-1.fw /tmp/fw/rt28*.bin /tmp/fw/rt30*.bin /tmp/fw/rt3290.bin /fw/ 2>/dev/null || true; \
+    cp -a /tmp/fw/ath3k-1.fw /tmp/fw/rt28*.bin /tmp/fw/rt30*.bin /tmp/fw/rt3290.bin /fw/ 2>/dev/null || true; \
     awk '/^Link: / { dst=$2; sub(/^Link: [^ ]+ -> /, ""); print dst "\t" $0 }' /tmp/fw/WHENCE | \
        while IFS="$(printf '\t')" read -r dst src; do \
            case "$dst" in \
@@ -1445,6 +1445,25 @@ RUN --mount=type=cache,id=lirio-cargo,target=/root/.cargo \
     cd tools/lirio-install && cargo build --release \
     && install -Dm755 target/release/lirio-install /lirio-install \
     && strip /lirio-install
+
+# --- STAGE 5I-3B: Escalonadores sched_ext (scx_lirio_turbo + scx_lirio_lowlat) + lirio-hwinfo ---
+FROM builder AS stage-scx
+RUN --mount=type=cache,id=lirio-apt-cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,id=lirio-apt-lists,target=/var/lib/apt/lists,sharing=locked \
+    apt-get update -qq && apt-get install -y -qq --no-install-recommends \
+    clang llvm bpftool libbpf-dev libelf-dev zlib1g-dev
+COPY tools/scx-lirio/ /src/scx-lirio/
+COPY tools/lirio-hwinfo/ /src/lirio-hwinfo/
+RUN set -eu; mkdir -p /scx; \
+    cd /src/scx-lirio; \
+    for s in scx_lirio_turbo scx_lirio_lowlat; do \
+        clang -O2 -g -target bpf -D__TARGET_ARCH_x86 -I. -c "${s}.bpf.c" -o "${s}.bpf.o"; \
+        bpftool gen skeleton "${s}.bpf.o" > "${s}.skel.h"; \
+        gcc -O2 -Wall -I. "${s}.c" -o "/scx/${s}" -Wl,-Bstatic -lbpf -Wl,-Bdynamic -lelf -lz; \
+        strip --strip-unneeded "/scx/${s}"; \
+    done; \
+    gcc -O2 -Wall /src/lirio-hwinfo/lirio-hwinfo.c -o /scx/lirio-hwinfo; \
+    strip --strip-unneeded /scx/lirio-hwinfo
 
 # --- STAGE 5I-4: Docker Engine + Buildx + Distrobox (extraído em RAM tmpfs) ---
 FROM builder AS stage-docker
@@ -1826,9 +1845,12 @@ RUN set -eu; \
     install -Dm644 /tmp/lirio-branding/system/terminal/fastfetch-logo.txt "$R/branding/fastfetch-logo.txt"; \
     rm -rf /tmp/lirio-branding
 
-# BusyBox + Instalador Rust TUI (cacheado em stage-lirio-install)
+# BusyBox + Instalador Rust TUI + sched_ext + hwinfo
 COPY --from=busybox /out/bin/busybox /sysroot/img/bin/busybox
 COPY --from=stage-lirio-install /lirio-install /sysroot/img/Binaries/lirio-install
+COPY --from=stage-scx /scx/scx_lirio_turbo /sysroot/img/Binaries/scx_lirio_turbo
+COPY --from=stage-scx /scx/scx_lirio_lowlat /sysroot/img/Binaries/scx_lirio_lowlat
+COPY --from=stage-scx /scx/lirio-hwinfo /sysroot/img/Binaries/lirio-hwinfo
 
 # Loja de aplicativos Lírio (Flatpak/Flathub + lirio-update) com ccache
 COPY tools/lirio-appstore/ ./tools/lirio-appstore/
@@ -1933,9 +1955,9 @@ RUN chmod +x /sysroot/img/Binaries/lirio-update /sysroot/img/Binaries/lirio-auto
          install -m644 /sysroot/img/Defaults/Config/applications/raven-lirio.desktop /sysroot/img/Resources/applications/raven-lirio.desktop; \
          /sysroot/img/lib/ld-linux-x86-64.so.2 --library-path /sysroot/img/lib /sysroot/img/bin/update-desktop-database /sysroot/img/Resources/applications; \
        fi \
-    && if [ -f /sysroot/img/Defaults/Config/polkit-1/actions/org.lirio.update.policy ]; then \
-         install -m644 /sysroot/img/Defaults/Config/polkit-1/actions/org.lirio.update.policy /sysroot/img/Resources/polkit-1/actions/org.lirio.update.policy; \
-       fi \
+    && for pol in /sysroot/img/Defaults/Config/polkit-1/actions/*.policy; do \
+         [ -f "$pol" ] && install -m644 "$pol" "/sysroot/img/Resources/polkit-1/actions/$(basename "$pol")"; \
+       done \
     && printf '[preferred]\ndefault=cutefish\n' > /sysroot/img/Resources/xdg-desktop-portal/portals.conf \
     && cp -L /etc/ssl/certs/ca-certificates.crt /sysroot/img/Defaults/Config/ssl/certs/ca-certificates.crt \
     && chmod 0440 /sysroot/img/Defaults/Config/sudoers.d/10-wheel \
@@ -1947,6 +1969,8 @@ RUN chmod +x /sysroot/img/Binaries/lirio-update /sysroot/img/Binaries/lirio-auto
     && ln -sfn ../lirio-automount.service /sysroot/img/Defaults/Config/systemd/system/multi-user.target.wants/lirio-automount.service \
     && ln -sfn ../lirio-user-avatars.service /sysroot/img/Defaults/Config/systemd/system/multi-user.target.wants/lirio-user-avatars.service \
     && ln -sfn ../lirio-user-defaults.service /sysroot/img/Defaults/Config/systemd/system/multi-user.target.wants/lirio-user-defaults.service \
+    && ln -sfn ../lirio-hwinfo.service /sysroot/img/Defaults/Config/systemd/system/multi-user.target.wants/lirio-hwinfo.service \
+    && ln -sfn ../lirio-scheduler.service /sysroot/img/Defaults/Config/systemd/system/multi-user.target.wants/lirio-scheduler.service \
     && ln -sfn ../accounts-daemon.service /sysroot/img/Defaults/Config/systemd/system/multi-user.target.wants/accounts-daemon.service \
     && ln -sfn ../docker.socket /sysroot/img/Defaults/Config/systemd/system/sockets.target.wants/docker.socket \
     && ln -sfn ../nftables.service /sysroot/img/Defaults/Config/systemd/system/sysinit.target.wants/nftables.service \
@@ -1960,7 +1984,7 @@ RUN chmod +x /sysroot/img/Binaries/lirio-update /sysroot/img/Binaries/lirio-auto
     && HASH=$(openssl passwd -6 1234) \
     && echo "lirio" > /sysroot/img/Defaults/Config/hostname \
     && printf "/System/Binaries/fish\n/System/Binaries/bash\n/System/bin/fish\n/System/bin/bash\n/usr/bin/fish\n/usr/bin/bash\n/bin/fish\n/bin/bash\n/bin/sh\n" > /sysroot/img/Defaults/Config/shells \
-    && printf "root:x:0:0:root:/Users/root:/System/bin/fish\nguest:x:1000:100:Guest:/Users/guest:/System/bin/fish\nsshd:x:74:74:Privilege-separated SSH:/var/empty:/System/bin/false\nmessagebus:x:81:81:D-Bus:/:/System/bin/false\npolkitd:x:102:102:PolicyKit Daemon:/:/System/bin/false\nflatpak:x:108:108:Flatpak system helper:/:/System/bin/false\ncutefish-greeter:x:995:995:Cutefish Greeter:/var/lib/cutefish-greeter:/System/bin/false\nsystemd-timesync:x:996:996:systemd Time Synchronization:/:/System/bin/false\nsystemd-resolve:x:997:997:systemd Resolver:/:/System/bin/false\nsystemd-network:x:998:998:systemd Network Management:/:/System/bin/false\n" > /sysroot/img/Defaults/Config/passwd \
+    && printf "root:x:0:0:root:/Users/root:/System/bin/fish\nlp:x:7:7:Printing daemon:/var/spool/cups:/System/bin/false\nguest:x:1000:100:Guest:/Users/guest:/System/bin/fish\nsshd:x:74:74:Privilege-separated SSH:/var/empty:/System/bin/false\nmessagebus:x:81:81:D-Bus:/:/System/bin/false\npolkitd:x:102:102:PolicyKit Daemon:/:/System/bin/false\nflatpak:x:108:108:Flatpak system helper:/:/System/bin/false\ncutefish-greeter:x:995:995:Cutefish Greeter:/var/lib/cutefish-greeter:/System/bin/false\nsystemd-timesync:x:996:996:systemd Time Synchronization:/:/System/bin/false\nsystemd-resolve:x:997:997:systemd Resolver:/:/System/bin/false\nsystemd-network:x:998:998:systemd Network Management:/:/System/bin/false\n" > /sysroot/img/Defaults/Config/passwd \
     && printf "root:x:0:\ntty:x:5:\ndisk:x:6:\nutmp:x:22:\nlp:x:7:\nkmem:x:9:\nwheel:x:10:guest\ncdrom:x:11:\ndialout:x:18:\ntape:x:26:\naudio:x:29:guest\nvideo:x:44:guest,cutefish-greeter\nsshd:x:74:\nmessagebus:x:81:\nusers:x:100:\npolkitd:x:102:\ninput:x:104:guest,cutefish-greeter\nkvm:x:105:guest\nrender:x:106:guest,cutefish-greeter\nsgx:x:107:\nflatpak:x:108:\ndocker:x:109:guest\nclock:x:111:\nsystemd-journal:x:190:guest\ncutefish-greeter:x:995:\nsystemd-timesync:x:996:\nsystemd-resolve:x:997:\nsystemd-network:x:998:\n" > /sysroot/img/Defaults/Config/group \
     && printf "root:%s:19700:0:99999:7:::\nguest::19700:0:99999:7:::\ncutefish-greeter:!:19700:0:99999:7:::\n" "$HASH" > /sysroot/img/Defaults/Config/shadow \
     && chmod 600 /sysroot/img/Defaults/Config/shadow \

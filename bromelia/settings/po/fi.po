@@ -2960,3 +2960,72 @@ msgstr "Hillitty"
 
 msgid "Vivid"
 msgstr "Eloisa"
+
+msgid "Graphics"
+msgstr "Näytönohjain"
+
+msgid "Scheduler"
+msgstr "Vuoronnus"
+
+msgid "Active scheduler"
+msgstr "Aktiivinen vuorontaja"
+
+msgid "Physical cores"
+msgstr "Fyysiset ytimet"
+
+msgid "CPU Scheduler"
+msgstr "Suorittimen vuorontaja"
+
+msgid "BORE (Default)"
+msgstr "BORE (Oletus)"
+
+msgid "Burst-oriented interactive scheduler tuned for desktop responsiveness"
+msgstr "Työpöydän sulavuudelle optimoitu vuorontaja"
+
+msgid "EEVDF (Standard Linux)"
+msgstr "EEVDF (Vakio-Linux)"
+
+msgid "Mainline Linux fair scheduler without burst adjustments"
+msgstr "Linux-ytimen vakiovuorontaja"
+
+msgid "Lírio Turbo (sched_ext)"
+msgstr "Lírio Turbo (sched_ext)"
+
+msgid "Packs tasks into preferred boost cores and overflows automatically under heavy load"
+msgstr "Keskittää tehtävät boost-ytimiin ja laajentaa automaattisesti raskaassa kuormassa"
+
+msgid "Low-Latency Gaming (sched_ext)"
+msgstr "Matala viive / Pelaaminen (sched_ext)"
+
+msgid "Short 2 ms time slices spread across idle physical cores"
+msgstr "Lyhyet 2 ms aikaviipaleet vapaille fyysisille ytimille"
+
+msgid "Lírio Turbo Boost Packing"
+msgstr "Boost-ytimet (Lírio Turbo)"
+
+msgid "Preferred boost cores: {n}"
+msgstr "Ensisijaiset boost-ytimet: {n}"
+
+msgid "Keeps active tasks inside these physical cores to hold maximum turbo frequency, automatically overflowing to all remaining cores when load exceeds them."
+msgstr "Pitää aktiiviset tehtävät näillä fyysisillä ytimillä maksimiturbon säilyttämiseksi ja laajentaa automaattisesti muille ytimille kuorman kasvaessa."
+
+msgid "Custom boost cores"
+msgstr "Aseta boost-ytimet käsin"
+
+msgid "Cores"
+msgstr "Ytimet"
+
+msgid "{n} cores"
+msgstr "{n} ydintä"
+
+msgid "{total} ({boost} boost)"
+msgstr "{total} ({boost} boost)"
+
+msgid "Manual: keeping tasks on {n} of {total} physical cores for higher boost clocks, overflowing automatically to remaining cores under load."
+msgstr "Käsin: pitää tehtävät {n}/{total} fyysisellä ytimellä korkeamman boostin säilyttämiseksi ja laajentaa kuormassa automaattisesti."
+
+msgid "Automatic ({n} of {total} physical cores): packs active tasks for higher boost clocks and overflows automatically to all remaining cores under load."
+msgstr "Automaattinen ({n}/{total} fyysistä ydintä): keskittää tehtävät korkeamman boostin vuoksi ja laajentaa kuormassa automaattisesti."
+
+msgid "Could not switch scheduler (authentication canceled or unsupported)."
+msgstr "Vuorontajan vaihto epäonnistui (tunnistautuminen peruttiin tai ei tuettu)."

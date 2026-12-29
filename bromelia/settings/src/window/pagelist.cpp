@@ -65,6 +65,9 @@ static std::vector<PageInfo> makePages()
     add({.id = "power", .name = "power", .title = trNoop("Power"), .icon = "power.svg",
          .iconColor = Color::rgb(0xFE8433), .group = 4,
          .keywords = trNoop("energy, performance, power saving, sleep, turn off display")});
+    add({.id = "scheduler", .name = "scheduler", .title = trNoop("Scheduler"), .icon = "power.svg",
+         .iconColor = Color::rgb(0x7C5CFF), .group = 4,
+         .keywords = trNoop("CPU, scheduler, sched_ext, BORE, EEVDF, turbo, boost, gaming, latency")});
     add({.id = "fingerprint", .name = "fingerprint", .title = trNoop("Fingerprint"), .icon = "fingerprint.svg",
          .iconColor = Color::rgb(0xFF5C6D), .group = 4,
          .keywords = trNoop("fingerprint reader, sensor, biometrics, unlock, authenticate, scan, finger"),

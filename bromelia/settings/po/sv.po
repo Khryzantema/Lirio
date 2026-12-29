@@ -2961,3 +2961,72 @@ msgstr "Dämpad"
 
 msgid "Vivid"
 msgstr "Livfull"
+
+msgid "Graphics"
+msgstr "Grafik"
+
+msgid "Scheduler"
+msgstr "Schemaläggare"
+
+msgid "Active scheduler"
+msgstr "Aktiv schemaläggare"
+
+msgid "Physical cores"
+msgstr "Fysiska kärnor"
+
+msgid "CPU Scheduler"
+msgstr "CPU-schemaläggare"
+
+msgid "BORE (Default)"
+msgstr "BORE (Standard)"
+
+msgid "Burst-oriented interactive scheduler tuned for desktop responsiveness"
+msgstr "Interaktiv schemaläggare optimerad för skrivbordets respons"
+
+msgid "EEVDF (Standard Linux)"
+msgstr "EEVDF (Standard Linux)"
+
+msgid "Mainline Linux fair scheduler without burst adjustments"
+msgstr "Standardschemaläggare i Linux-kärnan"
+
+msgid "Lírio Turbo (sched_ext)"
+msgstr "Lírio Turbo (sched_ext)"
+
+msgid "Packs tasks into preferred boost cores and overflows automatically under heavy load"
+msgstr "Samlar uppgifter på valda boost-kärnor och spiller automatiskt över vid hög belastning"
+
+msgid "Low-Latency Gaming (sched_ext)"
+msgstr "Låg latens / Spel (sched_ext)"
+
+msgid "Short 2 ms time slices spread across idle physical cores"
+msgstr "Korta 2 ms tidskvanta fördelade över lediga fysiska kärnor"
+
+msgid "Lírio Turbo Boost Packing"
+msgstr "Boost-kärnor (Lírio Turbo)"
+
+msgid "Preferred boost cores: {n}"
+msgstr "Föredragna boost-kärnor: {n}"
+
+msgid "Keeps active tasks inside these physical cores to hold maximum turbo frequency, automatically overflowing to all remaining cores when load exceeds them."
+msgstr "Håller aktiva uppgifter på dessa fysiska kärnor för maximal turbofrekvens och spiller automatiskt över till övriga kärnor vid hög belastning."
+
+msgid "Custom boost cores"
+msgstr "Ange boost-kärnor manuellt"
+
+msgid "Cores"
+msgstr "Kärnor"
+
+msgid "{n} cores"
+msgstr "{n} kärnor"
+
+msgid "{total} ({boost} boost)"
+msgstr "{total} ({boost} boost)"
+
+msgid "Manual: keeping tasks on {n} of {total} physical cores for higher boost clocks, overflowing automatically to remaining cores under load."
+msgstr "Manuellt: håller uppgifter på {n} av {total} fysiska kärnor för högre boost och spiller automatiskt över vid belastning."
+
+msgid "Automatic ({n} of {total} physical cores): packs active tasks for higher boost clocks and overflows automatically to all remaining cores under load."
+msgstr "Automatiskt ({n} av {total} fysiska kärnor): samlar uppgifter för högre boost och spiller automatiskt över vid belastning."
+
+msgid "Could not switch scheduler (authentication canceled or unsupported)."
+msgstr "Kunde inte byta schemaläggare (autentisering avbruten eller stöds inte)."

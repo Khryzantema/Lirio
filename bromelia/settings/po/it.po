@@ -2960,3 +2960,72 @@ msgstr "Tenue"
 
 msgid "Vivid"
 msgstr "Vivido"
+
+msgid "Graphics"
+msgstr "Grafica"
+
+msgid "Scheduler"
+msgstr "Scheduler"
+
+msgid "Active scheduler"
+msgstr "Scheduler attivo"
+
+msgid "Physical cores"
+msgstr "Core fisici"
+
+msgid "CPU Scheduler"
+msgstr "Scheduler CPU"
+
+msgid "BORE (Default)"
+msgstr "BORE (Predefinito)"
+
+msgid "Burst-oriented interactive scheduler tuned for desktop responsiveness"
+msgstr "Scheduler interattivo ottimizzato per la reattività del desktop"
+
+msgid "EEVDF (Standard Linux)"
+msgstr "EEVDF (Linux standard)"
+
+msgid "Mainline Linux fair scheduler without burst adjustments"
+msgstr "Scheduler standard del kernel Linux"
+
+msgid "Lírio Turbo (sched_ext)"
+msgstr "Lírio Turbo (sched_ext)"
+
+msgid "Packs tasks into preferred boost cores and overflows automatically under heavy load"
+msgstr "Concentra i processi nei core boost preferiti e si espande automaticamente sotto carico"
+
+msgid "Low-Latency Gaming (sched_ext)"
+msgstr "Bassa latenza / Gaming (sched_ext)"
+
+msgid "Short 2 ms time slices spread across idle physical cores"
+msgstr "Intervalli brevi di 2 ms distribuiti sui core fisici liberi"
+
+msgid "Lírio Turbo Boost Packing"
+msgstr "Core Boost (Lírio Turbo)"
+
+msgid "Preferred boost cores: {n}"
+msgstr "Core boost preferiti: {n}"
+
+msgid "Keeps active tasks inside these physical cores to hold maximum turbo frequency, automatically overflowing to all remaining cores when load exceeds them."
+msgstr "Mantiene i processi attivi su questi core fisici per sostenere la frequenza turbo massima, espandendosi automaticamente agli altri core quando il carico aumenta."
+
+msgid "Custom boost cores"
+msgstr "Imposta core manualmente"
+
+msgid "Cores"
+msgstr "Core"
+
+msgid "{n} cores"
+msgstr "{n} core"
+
+msgid "{total} ({boost} boost)"
+msgstr "{total} ({boost} boost)"
+
+msgid "Manual: keeping tasks on {n} of {total} physical cores for higher boost clocks, overflowing automatically to remaining cores under load."
+msgstr "Manuale: mantiene i processi su {n} di {total} core fisici per un boost più alto, espandendosi automaticamente sotto carico."
+
+msgid "Automatic ({n} of {total} physical cores): packs active tasks for higher boost clocks and overflows automatically to all remaining cores under load."
+msgstr "Automatico ({n} di {total} core fisici): concentra i processi per un boost più alto e si espande automaticamente sotto carico."
+
+msgid "Could not switch scheduler (authentication canceled or unsupported)."
+msgstr "Impossibile cambiare lo scheduler (autenticazione annullata o non supportato)."

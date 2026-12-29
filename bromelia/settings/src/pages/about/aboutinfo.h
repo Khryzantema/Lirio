@@ -26,6 +26,8 @@ std::string architecture();
 std::string kernelVersion();
 // "<model> x <count>" from /proc/cpuinfo.
 std::string processor();
+// GPU model from /run/lirio-hwinfo.env or DRM/NVIDIA sysfs.
+std::string graphics();
 std::string memorySize();
 // "<used> / <total>" of the root file system.
 std::string internalStorage();

@@ -2967,3 +2967,72 @@ msgstr "Tlumené"
 
 msgid "Vivid"
 msgstr "Živé"
+
+msgid "Graphics"
+msgstr "Grafika"
+
+msgid "Scheduler"
+msgstr "Plánovač"
+
+msgid "Active scheduler"
+msgstr "Aktivní plánovač"
+
+msgid "Physical cores"
+msgstr "Fyzická jádra"
+
+msgid "CPU Scheduler"
+msgstr "Plánovač CPU"
+
+msgid "BORE (Default)"
+msgstr "BORE (Výchozí)"
+
+msgid "Burst-oriented interactive scheduler tuned for desktop responsiveness"
+msgstr "Interaktivní plánovač optimalizovaný pro odezvu plochy"
+
+msgid "EEVDF (Standard Linux)"
+msgstr "EEVDF (Standardní Linux)"
+
+msgid "Mainline Linux fair scheduler without burst adjustments"
+msgstr "Standardní plánovač jádra Linux"
+
+msgid "Lírio Turbo (sched_ext)"
+msgstr "Lírio Turbo (sched_ext)"
+
+msgid "Packs tasks into preferred boost cores and overflows automatically under heavy load"
+msgstr "Soustřeďuje úlohy na preferovaná boost jádra a při zátěži automaticky přeteče na ostatní"
+
+msgid "Low-Latency Gaming (sched_ext)"
+msgstr "Nízká latence / Hry (sched_ext)"
+
+msgid "Short 2 ms time slices spread across idle physical cores"
+msgstr "Krátké 2ms časové úseky rozložené mezi volná fyzická jádra"
+
+msgid "Lírio Turbo Boost Packing"
+msgstr "Boost jádra (Lírio Turbo)"
+
+msgid "Preferred boost cores: {n}"
+msgstr "Preferovaná boost jádra: {n}"
+
+msgid "Keeps active tasks inside these physical cores to hold maximum turbo frequency, automatically overflowing to all remaining cores when load exceeds them."
+msgstr "Udržuje aktivní úlohy na těchto fyzických jádrech pro maximální turbo frekvenci a při vyšší zátěži automaticky využije zbývající jádra."
+
+msgid "Custom boost cores"
+msgstr "Nastavit boost jádra ručně"
+
+msgid "Cores"
+msgstr "Jádra"
+
+msgid "{n} cores"
+msgstr "{n} jader"
+
+msgid "{total} ({boost} boost)"
+msgstr "{total} ({boost} boost)"
+
+msgid "Manual: keeping tasks on {n} of {total} physical cores for higher boost clocks, overflowing automatically to remaining cores under load."
+msgstr "Ručně: drží úlohy na {n} z {total} fyzických jader pro vyšší boost frekvenci a při zátěži automaticky přeteče."
+
+msgid "Automatic ({n} of {total} physical cores): packs active tasks for higher boost clocks and overflows automatically to all remaining cores under load."
+msgstr "Automaticky ({n} z {total} fyzických jader): soustřeďuje úlohy pro vyšší boost a při zátěži automaticky využije zbývající jádra."
+
+msgid "Could not switch scheduler (authentication canceled or unsupported)."
+msgstr "Nepodařilo se přepnout plánovač (ověřování zrušeno nebo nepodporováno)."

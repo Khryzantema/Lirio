@@ -2953,3 +2953,72 @@ msgstr "차분함"
 
 msgid "Vivid"
 msgstr "선명함"
+
+msgid "Graphics"
+msgstr "그래픽"
+
+msgid "Scheduler"
+msgstr "스케줄러"
+
+msgid "Active scheduler"
+msgstr "활성 스케줄러"
+
+msgid "Physical cores"
+msgstr "물리 코어"
+
+msgid "CPU Scheduler"
+msgstr "CPU 스케줄러"
+
+msgid "BORE (Default)"
+msgstr "BORE (기본값)"
+
+msgid "Burst-oriented interactive scheduler tuned for desktop responsiveness"
+msgstr "데스크톱 반응성에 최적화된 대화형 스케줄러"
+
+msgid "EEVDF (Standard Linux)"
+msgstr "EEVDF (표준 Linux)"
+
+msgid "Mainline Linux fair scheduler without burst adjustments"
+msgstr "표준 Linux 커널 스케줄러"
+
+msgid "Lírio Turbo (sched_ext)"
+msgstr "Lírio Turbo (sched_ext)"
+
+msgid "Packs tasks into preferred boost cores and overflows automatically under heavy load"
+msgstr "선호 부스트 코어에 작업을 집중하고 고부하 시 자동으로 다른 코어로 분산"
+
+msgid "Low-Latency Gaming (sched_ext)"
+msgstr "저지연 게이밍 (sched_ext)"
+
+msgid "Short 2 ms time slices spread across idle physical cores"
+msgstr "유휴 물리 코어에 2ms 짧은 타임 슬라이스 분산"
+
+msgid "Lírio Turbo Boost Packing"
+msgstr "부스트 코어 설정 (Lírio Turbo)"
+
+msgid "Preferred boost cores: {n}"
+msgstr "선호 부스트 코어: {n}"
+
+msgid "Keeps active tasks inside these physical cores to hold maximum turbo frequency, automatically overflowing to all remaining cores when load exceeds them."
+msgstr "최대 터보 클럭을 유지하도록 활성 작업을 이 물리 코어에 집중시키고, 부하가 넘치면 나머지 코어로 자동 분산합니다."
+
+msgid "Custom boost cores"
+msgstr "부스트 코어 수 수동 설정"
+
+msgid "Cores"
+msgstr "코어"
+
+msgid "{n} cores"
+msgstr "{n}코어"
+
+msgid "{total} ({boost} boost)"
+msgstr "{total} ({boost} 부스트)"
+
+msgid "Manual: keeping tasks on {n} of {total} physical cores for higher boost clocks, overflowing automatically to remaining cores under load."
+msgstr "수동: 더 높은 부스트 클럭을 위해 {total}개 물리 코어 중 {n}개에 작업을 집중하고 고부하 시 자동 분산합니다."
+
+msgid "Automatic ({n} of {total} physical cores): packs active tasks for higher boost clocks and overflows automatically to all remaining cores under load."
+msgstr "자동 ({total}개 물리 코어 중 {n}개): 부스트 클럭 유지를 위해 작업을 집중하고 고부하 시 나머지 코어로 자동 분산합니다."
+
+msgid "Could not switch scheduler (authentication canceled or unsupported)."
+msgstr "스케줄러를 전환할 수 없습니다 (인증 취소 또는 미지원)."

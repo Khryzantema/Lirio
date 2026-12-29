@@ -1,0 +1,165 @@
+#!/usr/bin/env bash
+# lirio-scheduler — Manage CPU schedulers (BORE, EEVDF, sched_ext scx_lirio_turbo, scx_lirio_lowlat)
+set -euo pipefail
+
+CONF_DIR="/etc/lirio"
+CONF_FILE="$CONF_DIR/scheduler.conf"
+
+read_conf() {
+    SCHEDULER="bore"
+    TURBO_CORES="0"
+    if [ -r "$CONF_FILE" ]; then
+        while IFS='=' read -r k v; do
+            v="${v%\"}"; v="${v#\"}"
+            case "$k" in
+                SCHEDULER)   SCHEDULER="$v" ;;
+                TURBO_CORES) TURBO_CORES="$v" ;;
+            esac
+        done < "$CONF_FILE"
+    fi
+}
+
+phys_cores() {
+    local count
+    count=$(for d in /sys/devices/system/cpu/cpu[0-9]*/topology; do
+        [ -r "$d/core_id" ] || continue
+        printf '%s:%s\n' "$(cat "$d/physical_package_id" 2>/dev/null || echo 0)" "$(cat "$d/core_id" 2>/dev/null || echo 0)"
+    done | sort -u | wc -l)
+    [ "${count:-0}" -gt 0 ] && echo "$count" || nproc
+}
+
+recommended_cores() {
+    local n="$1"
+    if [ "$n" -ge 12 ]; then echo 8
+    elif [ "$n" -ge 8 ]; then echo 4
+    elif [ "$n" -ge 4 ]; then echo 2
+    else echo "$n"
+    fi
+}
+
+scx_state() {
+    cat /sys/kernel/sched_ext/state 2>/dev/null || echo "disabled"
+}
+
+scx_ops() {
+    cat /sys/kernel/sched_ext/root/ops 2>/dev/null || true
+}
+
+wait_scx_disabled() {
+    local i=0
+    while [ "$i" -lt 40 ]; do
+        [ "$(scx_state)" != "enabled" ] && return 0
+        sleep 0.05
+        i=$((i + 1))
+    done
+    return 1
+}
+
+wait_scx_enabled() {
+    local expected="$1"
+    local i=0
+    while [ "$i" -lt 60 ]; do
+        if [ "$(scx_state)" = "enabled" ] && [ "$(scx_ops)" = "$expected" ]; then
+            return 0
+        fi
+        sleep 0.05
+        i=$((i + 1))
+    done
+    return 1
+}
+
+active_scheduler() {
+    if [ "$(scx_state)" = "enabled" ]; then
+        local ops
+        ops="$(scx_ops)"
+        if [ -n "$ops" ]; then
+            echo "$ops"
+            return
+        fi
+    fi
+    if [ -r /proc/sys/kernel/sched_bore ] && [ "$(cat /proc/sys/kernel/sched_bore 2>/dev/null)" = "1" ]; then
+        echo "bore"
+    else
+        echo "eevdf"
+    fi
+}
+
+cmd="${1:-status}"
+case "$cmd" in
+    status)
+        read_conf
+        pc="$(phys_cores)"
+        rc="$(recommended_cores "$pc")"
+        echo "ACTIVE=$(active_scheduler)"
+        echo "CONFIGURED=$SCHEDULER"
+        echo "TURBO_CORES=$TURBO_CORES"
+        echo "PHYS_CORES=$pc"
+        echo "RECOMMENDED_CORES=$rc"
+        ;;
+    set)
+        sched="${2:-}"
+        cores="${3:-}"
+        case "$sched" in
+            bore|eevdf|lirio_turbo|lirio_lowlat) ;;
+            *)
+                echo "Invalid scheduler: '$sched' (expected bore|eevdf|lirio_turbo|lirio_lowlat)" >&2
+                exit 1
+                ;;
+        esac
+        read_conf
+        if [ -n "$cores" ]; then
+            if ! [[ "$cores" =~ ^[0-9]+$ ]]; then
+                echo "Invalid turbo cores: '$cores'" >&2
+                exit 1
+            fi
+            TURBO_CORES="$cores"
+        fi
+        mkdir -p "$CONF_DIR"
+        printf 'SCHEDULER="%s"\nTURBO_CORES="%s"\n' "$sched" "$TURBO_CORES" > "$CONF_FILE.tmp"
+        chmod 0644 "$CONF_FILE.tmp"
+        mv -f "$CONF_FILE.tmp" "$CONF_FILE"
+
+        # Stop any currently running sched_ext daemon cleanly and wait for kernel detach
+        systemctl stop lirio-scheduler.service 2>/dev/null || true
+        wait_scx_disabled || true
+
+        if [ "$sched" = "bore" ] || [ "$sched" = "eevdf" ]; then
+            val=0; [ "$sched" = "bore" ] && val=1
+            [ -w /proc/sys/kernel/sched_bore ] && echo "$val" > /proc/sys/kernel/sched_bore || true
+        else
+            systemctl start lirio-scheduler.service
+            if ! wait_scx_enabled "$sched"; then
+                echo "Failed to activate sched_ext scheduler '$sched'" >&2
+                exit 1
+            fi
+        fi
+        ;;
+    run)
+        read_conf
+        case "$SCHEDULER" in
+            bore)
+                [ -w /proc/sys/kernel/sched_bore ] && echo 1 > /proc/sys/kernel/sched_bore || true
+                exit 0
+                ;;
+            eevdf)
+                [ -w /proc/sys/kernel/sched_bore ] && echo 0 > /proc/sys/kernel/sched_bore || true
+                exit 0
+                ;;
+            lirio_turbo)
+                exec /System/Binaries/scx_lirio_turbo --cores "$TURBO_CORES"
+                ;;
+            lirio_lowlat)
+                exec /System/Binaries/scx_lirio_lowlat
+                ;;
+            *)
+                echo "Unknown scheduler '$SCHEDULER'; falling back to BORE" >&2
+                [ -w /proc/sys/kernel/sched_bore ] && echo 1 > /proc/sys/kernel/sched_bore || true
+                exit 0
+                ;;
+        esac
+        ;;
+    *)
+        echo "Usage: $0 <status|set <scheduler> [turbo_cores]|run>" >&2
+        exit 1
+        ;;
+esac

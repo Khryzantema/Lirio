@@ -2960,3 +2960,72 @@ msgstr "Visszafogott"
 
 msgid "Vivid"
 msgstr "Élénk"
+
+msgid "Graphics"
+msgstr "Grafika"
+
+msgid "Scheduler"
+msgstr "Ütemező"
+
+msgid "Active scheduler"
+msgstr "Aktív ütemező"
+
+msgid "Physical cores"
+msgstr "Fizikai magok"
+
+msgid "CPU Scheduler"
+msgstr "CPU-ütemező"
+
+msgid "BORE (Default)"
+msgstr "BORE (Alapértelmezett)"
+
+msgid "Burst-oriented interactive scheduler tuned for desktop responsiveness"
+msgstr "Asztali válaszkészségre hangolt interaktív ütemező"
+
+msgid "EEVDF (Standard Linux)"
+msgstr "EEVDF (Alap Linux)"
+
+msgid "Mainline Linux fair scheduler without burst adjustments"
+msgstr "A Linux kernel alapértelmezett ütemezője"
+
+msgid "Lírio Turbo (sched_ext)"
+msgstr "Lírio Turbo (sched_ext)"
+
+msgid "Packs tasks into preferred boost cores and overflows automatically under heavy load"
+msgstr "A feladatokat a preferált boost magokon tartja, nagy terhelésnél automatikusan túllép"
+
+msgid "Low-Latency Gaming (sched_ext)"
+msgstr "Alacsony késleltetés / Játék (sched_ext)"
+
+msgid "Short 2 ms time slices spread across idle physical cores"
+msgstr "Rövid, 2 ms-os időszeletek a szabad fizikai magokon elosztva"
+
+msgid "Lírio Turbo Boost Packing"
+msgstr "Boost magok (Lírio Turbo)"
+
+msgid "Preferred boost cores: {n}"
+msgstr "Preferált boost magok: {n}"
+
+msgid "Keeps active tasks inside these physical cores to hold maximum turbo frequency, automatically overflowing to all remaining cores when load exceeds them."
+msgstr "Az aktív feladatokat ezeken a fizikai magokon tartja a maximális turbó órajel érdekében, és nagyobb terhelésnél automatikusan a többi magot is használja."
+
+msgid "Custom boost cores"
+msgstr "Boost magok kézi beállítása"
+
+msgid "Cores"
+msgstr "Magok"
+
+msgid "{n} cores"
+msgstr "{n} mag"
+
+msgid "{total} ({boost} boost)"
+msgstr "{total} ({boost} boost)"
+
+msgid "Manual: keeping tasks on {n} of {total} physical cores for higher boost clocks, overflowing automatically to remaining cores under load."
+msgstr "Kézi: a feladatokat {n}/{total} fizikai magon tartja a magasabb boost érdekében, terhelésnél automatikusan túllép."
+
+msgid "Automatic ({n} of {total} physical cores): packs active tasks for higher boost clocks and overflows automatically to all remaining cores under load."
+msgstr "Automatikus ({n}/{total} fizikai mag): összpontosítja a feladatokat a magasabb boostért, terhelésnél automatikusan túllép."
+
+msgid "Could not switch scheduler (authentication canceled or unsupported)."
+msgstr "Nem sikerült váltani az ütemezőt (hitelesítés megszakítva vagy nem támogatott)."

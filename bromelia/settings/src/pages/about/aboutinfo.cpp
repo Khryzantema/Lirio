@@ -5,6 +5,7 @@
 
 #include <cmath>
 #include <cstdio>
+#include <dirent.h>
 #include <fstream>
 #include <sstream>
 #include <sys/statvfs.h>
@@ -191,12 +192,76 @@ std::string formatByteSize(double size)
     return format(tr("{value} {unit}"), {{"value", number}, {"unit", tr(units[unit])}});
 }
 
+static std::string hwinfoValue(const std::string& key)
+{
+    std::ifstream file("/run/lirio-hwinfo.env");
+    if (!file)
+        return {};
+    std::string line;
+    const std::string prefix = key + "=";
+    while (std::getline(file, line)) {
+        if (line.starts_with(prefix)) {
+            std::string val = line.substr(prefix.size());
+            while (!val.empty() && (val.back() == '\r' || val.back() == '\n'))
+                val.pop_back();
+            return val;
+        }
+    }
+    return {};
+}
+
+std::string graphics()
+{
+    std::string gpu = hwinfoValue("GPU");
+    if (!gpu.empty())
+        return gpu;
+
+    // Fallback: direct NVIDIA procfs probe (works even before lirio-hwinfo runs)
+    if (DIR* nd = opendir("/proc/driver/nvidia/gpus")) {
+        while (dirent* de = readdir(nd)) {
+            if (de->d_name[0] == '.')
+                continue;
+            std::ifstream info(std::string("/proc/driver/nvidia/gpus/") + de->d_name + "/information");
+            std::string line;
+            while (std::getline(info, line)) {
+                if (line.starts_with("Model:")) {
+                    std::string val = line.substr(6);
+                    const size_t b = val.find_first_not_of(" \t");
+                    if (b != std::string::npos) {
+                        val = val.substr(b);
+                        while (!val.empty() && (val.back() == '\r' || val.back() == '\n' || val.back() == ' '))
+                            val.pop_back();
+                        closedir(nd);
+                        return val;
+                    }
+                }
+            }
+        }
+        closedir(nd);
+    }
+    return {};
+}
+
 std::string memorySize()
 {
     struct sysinfo info;
     if (sysinfo(&info) != 0)
         return {};
-    return formatByteSize(double(info.totalram) * info.mem_unit);
+    std::string result = formatByteSize(double(info.totalram) * info.mem_unit);
+    const std::string type = hwinfoValue("RAM_TYPE");
+    const std::string speed = hwinfoValue("RAM_SPEED");
+    const std::string channels = hwinfoValue("RAM_CHANNELS");
+    std::string details;
+    for (const std::string& part : {type, speed, channels}) {
+        if (part.empty())
+            continue;
+        if (!details.empty())
+            details += " · ";
+        details += part;
+    }
+    if (!details.empty())
+        result += " (" + details + ")";
+    return result;
 }
 
 static std::string storageText(const std::string& used, const std::string& total)

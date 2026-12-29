@@ -2953,3 +2953,72 @@ msgstr "Lembut"
 
 msgid "Vivid"
 msgstr "Terang"
+
+msgid "Graphics"
+msgstr "Grafik"
+
+msgid "Scheduler"
+msgstr "Penjadual"
+
+msgid "Active scheduler"
+msgstr "Penjadual aktif"
+
+msgid "Physical cores"
+msgstr "Teras fizikal"
+
+msgid "CPU Scheduler"
+msgstr "Penjadual CPU"
+
+msgid "BORE (Default)"
+msgstr "BORE (Lalai)"
+
+msgid "Burst-oriented interactive scheduler tuned for desktop responsiveness"
+msgstr "Penjadual interaktif yang ditala untuk responsif desktop"
+
+msgid "EEVDF (Standard Linux)"
+msgstr "EEVDF (Linux Piawai)"
+
+msgid "Mainline Linux fair scheduler without burst adjustments"
+msgstr "Penjadual piawai kernel Linux"
+
+msgid "Lírio Turbo (sched_ext)"
+msgstr "Lírio Turbo (sched_ext)"
+
+msgid "Packs tasks into preferred boost cores and overflows automatically under heavy load"
+msgstr "Memuatkan tugas ke teras boost pilihan dan melimpah automatik di bawah beban berat"
+
+msgid "Low-Latency Gaming (sched_ext)"
+msgstr "Kependaman Rendah / Permainan (sched_ext)"
+
+msgid "Short 2 ms time slices spread across idle physical cores"
+msgstr "Hirisan masa 2 ms disebarkan merentas teras fizikal melahu"
+
+msgid "Lírio Turbo Boost Packing"
+msgstr "Teras Boost (Lírio Turbo)"
+
+msgid "Preferred boost cores: {n}"
+msgstr "Teras boost pilihan: {n}"
+
+msgid "Keeps active tasks inside these physical cores to hold maximum turbo frequency, automatically overflowing to all remaining cores when load exceeds them."
+msgstr "Mengekalkan tugas aktif dalam teras fizikal ini untuk mengekalkan frekuensi turbo maksimum dan melimpah secara automatik ke teras lain apabila beban melebihi had."
+
+msgid "Custom boost cores"
+msgstr "Tetapkan teras boost secara manual"
+
+msgid "Cores"
+msgstr "Teras"
+
+msgid "{n} cores"
+msgstr "{n} teras"
+
+msgid "{total} ({boost} boost)"
+msgstr "{total} ({boost} boost)"
+
+msgid "Manual: keeping tasks on {n} of {total} physical cores for higher boost clocks, overflowing automatically to remaining cores under load."
+msgstr "Manual: mengekalkan tugas pada {n} daripada {total} teras fizikal untuk boost lebih tinggi dan melimpah automatik di bawah beban."
+
+msgid "Automatic ({n} of {total} physical cores): packs active tasks for higher boost clocks and overflows automatically to all remaining cores under load."
+msgstr "Automatik ({n} daripada {total} teras fizikal): memusatkan tugas untuk boost lebih tinggi dan melimpah automatik di bawah beban."
+
+msgid "Could not switch scheduler (authentication canceled or unsupported)."
+msgstr "Tidak dapat menukar penjadual (pengesahan dibatalkan atau tidak disokong)."

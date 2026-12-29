@@ -2960,3 +2960,72 @@ msgstr "Soluk"
 
 msgid "Vivid"
 msgstr "Canlı"
+
+msgid "Graphics"
+msgstr "Grafik"
+
+msgid "Scheduler"
+msgstr "Zamanlayıcı"
+
+msgid "Active scheduler"
+msgstr "Etkin zamanlayıcı"
+
+msgid "Physical cores"
+msgstr "Fiziksel çekirdekler"
+
+msgid "CPU Scheduler"
+msgstr "CPU Zamanlayıcısı"
+
+msgid "BORE (Default)"
+msgstr "BORE (Varsayılan)"
+
+msgid "Burst-oriented interactive scheduler tuned for desktop responsiveness"
+msgstr "Masaüstü akıcılığı için ayarlanmış etkileşimli zamanlayıcı"
+
+msgid "EEVDF (Standard Linux)"
+msgstr "EEVDF (Standart Linux)"
+
+msgid "Mainline Linux fair scheduler without burst adjustments"
+msgstr "Standart Linux çekirdek zamanlayıcısı"
+
+msgid "Lírio Turbo (sched_ext)"
+msgstr "Lírio Turbo (sched_ext)"
+
+msgid "Packs tasks into preferred boost cores and overflows automatically under heavy load"
+msgstr "Görevleri tercih edilen boost çekirdeklerinde tutar ve ağır yükte otomatik olarak taşır"
+
+msgid "Low-Latency Gaming (sched_ext)"
+msgstr "Düşük Gecikme / Oyun (sched_ext)"
+
+msgid "Short 2 ms time slices spread across idle physical cores"
+msgstr "Boş fiziksel çekirdeklere dağıtılan kısa 2 ms zaman dilimleri"
+
+msgid "Lírio Turbo Boost Packing"
+msgstr "Boost Çekirdekleri (Lírio Turbo)"
+
+msgid "Preferred boost cores: {n}"
+msgstr "Tercih edilen boost çekirdekleri: {n}"
+
+msgid "Keeps active tasks inside these physical cores to hold maximum turbo frequency, automatically overflowing to all remaining cores when load exceeds them."
+msgstr "Maksimum turbo frekansını korumak için etkin görevleri bu fiziksel çekirdeklerde tutar, yük aşıldığında otomatik olarak diğer çekirdeklere taşar."
+
+msgid "Custom boost cores"
+msgstr "Boost çekirdeklerini elle ayarla"
+
+msgid "Cores"
+msgstr "Çekirdek"
+
+msgid "{n} cores"
+msgstr "{n} çekirdek"
+
+msgid "{total} ({boost} boost)"
+msgstr "{total} ({boost} boost)"
+
+msgid "Manual: keeping tasks on {n} of {total} physical cores for higher boost clocks, overflowing automatically to remaining cores under load."
+msgstr "Elle: daha yüksek boost için görevleri {total} fiziksel çekirdeğin {n} tanesinde tutar, yükte diğerlerine otomatik taşır."
+
+msgid "Automatic ({n} of {total} physical cores): packs active tasks for higher boost clocks and overflows automatically to all remaining cores under load."
+msgstr "Otomatik ({total} fiziksel çekirdeğin {n} tanesi): daha yüksek boost için görevleri toplar ve yükte diğer çekirdeklere taşır."
+
+msgid "Could not switch scheduler (authentication canceled or unsupported)."
+msgstr "Zamanlayıcı değiştirilemedi (kimlik doğrulama iptal edildi veya desteklenmiyor)."

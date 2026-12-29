@@ -2953,3 +2953,72 @@ msgstr "Redup"
 
 msgid "Vivid"
 msgstr "Cerah"
+
+msgid "Graphics"
+msgstr "Grafis"
+
+msgid "Scheduler"
+msgstr "Penjadwal"
+
+msgid "Active scheduler"
+msgstr "Penjadwal aktif"
+
+msgid "Physical cores"
+msgstr "Inti fisik"
+
+msgid "CPU Scheduler"
+msgstr "Penjadwal CPU"
+
+msgid "BORE (Default)"
+msgstr "BORE (Bawaan)"
+
+msgid "Burst-oriented interactive scheduler tuned for desktop responsiveness"
+msgstr "Penjadwal interaktif yang dioptimalkan untuk responsivitas desktop"
+
+msgid "EEVDF (Standard Linux)"
+msgstr "EEVDF (Linux Standar)"
+
+msgid "Mainline Linux fair scheduler without burst adjustments"
+msgstr "Penjadwal standar kernel Linux"
+
+msgid "Lírio Turbo (sched_ext)"
+msgstr "Lírio Turbo (sched_ext)"
+
+msgid "Packs tasks into preferred boost cores and overflows automatically under heavy load"
+msgstr "Memusatkan tugas pada inti boost pilihan dan meluap otomatis saat beban berat"
+
+msgid "Low-Latency Gaming (sched_ext)"
+msgstr "Latensi Rendah / Gaming (sched_ext)"
+
+msgid "Short 2 ms time slices spread across idle physical cores"
+msgstr "Irisan waktu 2 ms yang disebar ke inti fisik yang menganggur"
+
+msgid "Lírio Turbo Boost Packing"
+msgstr "Inti Boost (Lírio Turbo)"
+
+msgid "Preferred boost cores: {n}"
+msgstr "Inti boost pilihan: {n}"
+
+msgid "Keeps active tasks inside these physical cores to hold maximum turbo frequency, automatically overflowing to all remaining cores when load exceeds them."
+msgstr "Menjaga tugas aktif di dalam inti fisik ini untuk mempertahankan frekuensi turbo maksimum, dan otomatis meluap ke inti lainnya saat beban berlebih."
+
+msgid "Custom boost cores"
+msgstr "Atur inti boost secara manual"
+
+msgid "Cores"
+msgstr "Inti"
+
+msgid "{n} cores"
+msgstr "{n} inti"
+
+msgid "{total} ({boost} boost)"
+msgstr "{total} ({boost} boost)"
+
+msgid "Manual: keeping tasks on {n} of {total} physical cores for higher boost clocks, overflowing automatically to remaining cores under load."
+msgstr "Manual: menjaga tugas pada {n} dari {total} inti fisik untuk boost lebih tinggi dan meluap otomatis saat beban berat."
+
+msgid "Automatic ({n} of {total} physical cores): packs active tasks for higher boost clocks and overflows automatically to all remaining cores under load."
+msgstr "Otomatis ({n} dari {total} inti fisik): memusatkan tugas untuk boost lebih tinggi dan meluap otomatis saat beban berat."
+
+msgid "Could not switch scheduler (authentication canceled or unsupported)."
+msgstr "Tidak dapat mengganti penjadwal (autentikasi dibatalkan atau tidak didukung)."

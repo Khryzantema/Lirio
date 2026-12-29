@@ -2960,3 +2960,72 @@ msgstr "Gedempt"
 
 msgid "Vivid"
 msgstr "Levendig"
+
+msgid "Graphics"
+msgstr "Grafische kaart"
+
+msgid "Scheduler"
+msgstr "Scheduler"
+
+msgid "Active scheduler"
+msgstr "Actieve scheduler"
+
+msgid "Physical cores"
+msgstr "Fysieke kernen"
+
+msgid "CPU Scheduler"
+msgstr "CPU-scheduler"
+
+msgid "BORE (Default)"
+msgstr "BORE (Standaard)"
+
+msgid "Burst-oriented interactive scheduler tuned for desktop responsiveness"
+msgstr "Interactieve scheduler geoptimaliseerd voor desktop-responsiviteit"
+
+msgid "EEVDF (Standard Linux)"
+msgstr "EEVDF (Standaard Linux)"
+
+msgid "Mainline Linux fair scheduler without burst adjustments"
+msgstr "Standaard Linux-kernelscheduler"
+
+msgid "Lírio Turbo (sched_ext)"
+msgstr "Lírio Turbo (sched_ext)"
+
+msgid "Packs tasks into preferred boost cores and overflows automatically under heavy load"
+msgstr "Bundelt taken op voorkeurs-boostkernen en wijkt bij zware belasting automatisch uit"
+
+msgid "Low-Latency Gaming (sched_ext)"
+msgstr "Lage latentie / Gaming (sched_ext)"
+
+msgid "Short 2 ms time slices spread across idle physical cores"
+msgstr "Korte tijdvakken van 2 ms verdeeld over vrije fysieke kernen"
+
+msgid "Lírio Turbo Boost Packing"
+msgstr "Boostkernen (Lírio Turbo)"
+
+msgid "Preferred boost cores: {n}"
+msgstr "Voorkeurs-boostkernen: {n}"
+
+msgid "Keeps active tasks inside these physical cores to hold maximum turbo frequency, automatically overflowing to all remaining cores when load exceeds them."
+msgstr "Houdt actieve taken op deze fysieke kernen voor maximale turboklok en wijkt bij hoge belasting automatisch uit naar de overige kernen."
+
+msgid "Custom boost cores"
+msgstr "Boostkernen handmatig instellen"
+
+msgid "Cores"
+msgstr "Kernen"
+
+msgid "{n} cores"
+msgstr "{n} kernen"
+
+msgid "{total} ({boost} boost)"
+msgstr "{total} ({boost} boost)"
+
+msgid "Manual: keeping tasks on {n} of {total} physical cores for higher boost clocks, overflowing automatically to remaining cores under load."
+msgstr "Handmatig: houdt taken op {n} van {total} fysieke kernen voor hogere boostklokken en wijkt automatisch uit onder belasting."
+
+msgid "Automatic ({n} of {total} physical cores): packs active tasks for higher boost clocks and overflows automatically to all remaining cores under load."
+msgstr "Automatisch ({n} van {total} fysieke kernen): bundelt actieve taken voor hogere boostklokken en wijkt automatisch uit onder belasting."
+
+msgid "Could not switch scheduler (authentication canceled or unsupported)."
+msgstr "Kan scheduler niet wisselen (authenticatie geannuleerd of niet ondersteund)."

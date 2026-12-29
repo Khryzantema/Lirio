@@ -1,0 +1,342 @@
+#!/usr/bin/env bash
+# lirio-sysinfo — Resumo compacto e seguro de hardware e sistema do Lírio Linux
+# Ideal para tirar foto do terminal ou salvar relatório (--save) ao abrir uma issue.
+set -uo pipefail
+
+SAVE=0
+FULL=0
+NO_COLOR=0
+for arg in "$@"; do
+    case "$arg" in
+        --save|-s)     SAVE=1; NO_COLOR=1 ;;
+        --full|-f)     FULL=1 ;;
+        --no-color|-n) NO_COLOR=1 ;;
+        --help|-h)
+            cat <<'EOF'
+Uso: lirio-sysinfo [opções]
+  (sem opções)   Imprime um resumo compacto e sem dados sensíveis (ideal para foto)
+  --full, -f     Inclui erros recentes do journal/kernel e dispositivos USB
+  --save, -s     Salva relatório completo em ~/lirio-report-<data>.txt
+  --no-color     Desativa cores ANSI
+EOF
+            exit 0
+            ;;
+    esac
+done
+
+[ -t 1 ] || NO_COLOR=1
+if [ "$NO_COLOR" = "1" ]; then
+    C_RST=""; C_BOLD=""; C_ACC=""; C_DIM=""; C_OK=""; C_WARN=""; C_ERR=""
+else
+    C_RST=$'\033[0m'
+    C_BOLD=$'\033[1m'
+    C_ACC=$'\033[1;36m'
+    C_DIM=$'\033[2m'
+    C_OK=$'\033[1;32m'
+    C_WARN=$'\033[1;33m'
+    C_ERR=$'\033[1;31m'
+fi
+
+trim() {
+    local s="$1"
+    s="${s#"${s%%[![:space:]]*}"}"
+    s="${s%"${s##*[![:space:]]}"}"
+    printf '%s' "$s"
+}
+
+read_file() {
+    [ -r "$1" ] && trim "$(tr -d '\0' < "$1" 2>/dev/null | head -n 1)" || true
+}
+
+hdr() {
+    printf '\n%s[%s]%s\n' "$C_ACC" "$1" "$C_RST"
+}
+
+kv() {
+    local label="$1:" val="$2"
+    local chars="${#label}"
+    local pad=$((16 - chars))
+    [ "$pad" -lt 1 ] && pad=1
+    printf '  %s%s%s%*s%s\n' "$C_BOLD" "$label" "$C_RST" "$pad" "" "$val"
+}
+
+render_report() {
+    local pretty_os kernel slot mode sched uptime_str
+    pretty_os="$(awk -F= '/^PRETTY_NAME=/{gsub(/"/,"",$2); print $2; exit}' /etc/os-release 2>/dev/null || echo 'Lírio Linux')"
+    kernel="$(uname -r)"
+
+    if [ -e /Data/.lirio-live-mode ]; then
+        slot="Live ISO"
+    else
+        slot="$(grep -oE 'root=PARTLABEL=[^ ]+' /proc/cmdline 2>/dev/null | head -n1 | cut -d= -f3 || true)"
+        [ -n "$slot" ] || slot="unknown"
+    fi
+
+    if [ -d /sys/firmware/efi ]; then
+        mode="UEFI"
+        local sb_file
+        sb_file="$(ls /sys/firmware/efi/efivars/SecureBoot-* 2>/dev/null | head -n1 || true)"
+        if [ -r "$sb_file" ]; then
+            local sb_val
+            sb_val="$(od -An -t u1 -j4 -N1 "$sb_file" 2>/dev/null | tr -d ' ')"
+            [ "$sb_val" = "1" ] && mode="UEFI (Secure Boot: ON)" || mode="UEFI (Secure Boot: OFF)"
+        fi
+    else
+        mode="BIOS/Legacy"
+    fi
+
+    if [ -r /sys/kernel/sched_ext/state ] && [ "$(read_file /sys/kernel/sched_ext/state)" = "enabled" ]; then
+        sched="sched_ext ($(read_file /sys/kernel/sched_ext/root/ops))"
+    elif [ -r /proc/sys/kernel/sched_bore ] && [ "$(read_file /proc/sys/kernel/sched_bore)" = "1" ]; then
+        sched="BORE"
+    else
+        sched="EEVDF"
+    fi
+
+    uptime_str="$(uptime -p 2>/dev/null | sed 's/^up //' || awk '{printf "%d min", $1/60}' /proc/uptime)"
+
+    printf '%s=== %s — Diagnóstico de Hardware e Sistema ===%s\n' "$C_ACC" "$pretty_os" "$C_RST"
+
+    hdr "SISTEMA"
+    kv "OS / Slot"    "$pretty_os ($slot)"
+    kv "Kernel"       "$kernel | $mode"
+    kv "Scheduler"    "$sched | Sessão: ${XDG_SESSION_TYPE:-tty} | Uptime: $uptime_str"
+
+    # Placa-mãe, BIOS e Chipset
+    local bv bn bver bios_v bios_d mobo chipset
+    bv="$(read_file /sys/class/dmi/id/board_vendor)"
+    bn="$(read_file /sys/class/dmi/id/board_name)"
+    bver="$(read_file /sys/class/dmi/id/board_version)"
+    bios_v="$(read_file /sys/class/dmi/id/bios_version)"
+    bios_d="$(read_file /sys/class/dmi/id/bios_date)"
+    mobo="$(trim "$bv $bn")"
+    [ -n "$bver" ] && [[ "${bver,,}" != *"filled by"* ]] && [[ "${bver,,}" != "default string" ]] && mobo="$mobo ($bver)"
+    [ -n "$mobo" ] || mobo="Desconhecida"
+
+    chipset=""
+    if command -v lspci >/dev/null 2>&1; then
+        chipset="$(lspci -mm 2>/dev/null | awk -F'"' '$2 ~ /ISA bridge|Host bridge/ {
+            if ($2 ~ /ISA bridge/) { isa = $4 " " $6 }
+            else if (!host) { host = $4 " " $6 }
+        } END { print (isa ? isa : host) }')"
+        chipset="$(trim "$chipset")"
+    fi
+
+    hdr "PLACA-MÃE & CPU"
+    kv "Placa-mãe"    "$mobo"
+    [ -n "$bios_v" ]  && kv "BIOS" "$bios_v${bios_d:+ ($bios_d)}"
+    [ -n "$chipset" ] && kv "Chipset" "$chipset"
+
+    local cpu_model phys_cores logical_cores max_mhz gov drv
+    cpu_model="$(awk -F: '/^model name/{sub(/^[ \t]+/,"",$2); print $2; exit}' /proc/cpuinfo 2>/dev/null || echo 'Desconhecido')"
+    logical_cores="$(nproc 2>/dev/null || echo '?')"
+    phys_cores="$(for d in /sys/devices/system/cpu/cpu[0-9]*/topology; do
+        [ -r "$d/core_id" ] || continue
+        printf '%s:%s\n' "$(read_file "$d/physical_package_id")" "$(read_file "$d/core_id")"
+    done | sort -u | wc -l)"
+    max_mhz="$(read_file /sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq)"
+    [ -n "$max_mhz" ] && max_mhz="$((max_mhz / 1000)) MHz" || max_mhz="N/A"
+    gov="$(read_file /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor)"
+    drv="$(read_file /sys/devices/system/cpu/cpu0/cpufreq/scaling_driver)"
+    kv "CPU"          "$cpu_model (${phys_cores}C/${logical_cores}T, max $max_mhz)"
+    [ -n "$drv" ] && kv "CPU Freq" "${drv}${gov:+ / $gov}"
+
+    # Memória RAM
+    local mem_line hw_type="" hw_spd="" hw_ch="" hw_dimms="" ram_extra=""
+    mem_line="$(awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} END{printf "%.1f / %.1f GiB", (t-a)/1048576, t/1048576}' /proc/meminfo)"
+    if [ -r /run/lirio-hwinfo.env ]; then
+        while IFS='=' read -r k v; do
+            case "$k" in
+                RAM_TYPE)     hw_type="$v" ;;
+                RAM_SPEED)    hw_spd="$v" ;;
+                RAM_CHANNELS) hw_ch="$v" ;;
+                RAM_DIMMS)    hw_dimms="$v" ;;
+            esac
+        done < /run/lirio-hwinfo.env
+    fi
+    for p in "$hw_type" "$hw_spd" "$hw_ch"; do
+        [ -n "$p" ] && ram_extra="${ram_extra:+$ram_extra · }$p"
+    done
+    [ -n "$hw_dimms" ] && ram_extra="${ram_extra:+$ram_extra · }${hw_dimms} DIMM(s)"
+    kv "Memória RAM"  "${mem_line}${ram_extra:+ ($ram_extra)}"
+
+    # GPU e Monitores
+    hdr "VÍDEO & MONITORES"
+    local gpu_found=0
+    if command -v lspci >/dev/null 2>&1; then
+        while IFS= read -r slot_id; do
+            [ -n "$slot_id" ] || continue
+            local desc kdrv nv_ver=""
+            desc="$(lspci -nn -s "$slot_id" 2>/dev/null | sed 's/^[^ ]* [^:]*: //')"
+            kdrv="$(lspci -k -s "$slot_id" 2>/dev/null | awk -F': ' '/Kernel driver in use:/{print $2; exit}')"
+            if [ "$kdrv" = "nvidia" ] && [ -r /sys/module/nvidia/version ]; then
+                nv_ver=" $(read_file /sys/module/nvidia/version)"
+            fi
+            kv "GPU" "${desc} ${C_DIM}[driver: ${kdrv:-nenhum}${nv_ver}]${C_RST}"
+            gpu_found=1
+        done < <(lspci -D 2>/dev/null | awk '/VGA compatible controller|3D controller|Display controller/{print $1}')
+    fi
+    [ "$gpu_found" = "0" ] && kv "GPU" "Nenhuma placa PCI detectada"
+
+    local mon_list=""
+    for st in /sys/class/drm/card*-*/status; do
+        [ -r "$st" ] || continue
+        [ "$(read_file "$st")" = "connected" ] || continue
+        local cname mode_str
+        cname="$(basename "$(dirname "$st")" | sed 's/^card[0-9]*-//')"
+        mode_str="$(read_file "$(dirname "$st")/modes")"
+        mon_list="${mon_list:+$mon_list, }${cname}${mode_str:+ ($mode_str)}"
+    done
+    [ -n "$mon_list" ] && kv "Monitores" "$mon_list"
+
+    # Áudio
+    hdr "ÁUDIO"
+    local audio_found=0
+    if [ -r /proc/asound/cards ]; then
+        while IFS= read -r line; do
+            [ -n "$line" ] || continue
+            kv "Placa de som" "$line"
+            audio_found=1
+        done < <(awk '/^[[:space:]]*[0-9]+ \[/{gsub(/^[[:space:]]+/,""); gsub(/[[:space:]]+\]:/,"]:"); print}' /proc/asound/cards)
+    fi
+    if command -v lspci >/dev/null 2>&1 && [ "$audio_found" = "0" ]; then
+        while IFS= read -r line; do
+            kv "Áudio PCI" "$line"
+            audio_found=1
+        done < <(lspci 2>/dev/null | awk '/Audio device|Multimedia audio/{sub(/^[^ ]* [^:]*: /,""); print}')
+    fi
+    local codecs=""
+    for cf in /proc/asound/card*/codec*; do
+        [ -f "$cf" ] || continue
+        local cn
+        cn="$(awk -F': ' '/^Codec:/{print $2; exit}' "$cf" 2>/dev/null || true)"
+        [ -n "$cn" ] && codecs="${codecs:+$codecs, }$cn"
+    done
+    [ -n "$codecs" ] && kv "Codecs HDA" "$codecs"
+    local pw_st="inativo"
+    systemctl --user is-active pipewire.service >/dev/null 2>&1 && pw_st="PipeWire ativo"
+    systemctl --user is-active wireplumber.service >/dev/null 2>&1 && pw_st="$pw_st + WirePlumber"
+    kv "Servidor som" "$pw_st"
+
+    # Rede & Bluetooth (sem MAC nem IP; com IDs PCI/USB para facilitar debug de drivers)
+    hdr "REDE, WI-FI & BLUETOOTH"
+    local eth_found=0 wifi_found=0
+    if command -v lspci >/dev/null 2>&1; then
+        while IFS= read -r slot_id; do
+            [ -n "$slot_id" ] || continue
+            local desc kdrv
+            desc="$(lspci -nn -s "$slot_id" 2>/dev/null | sed 's/^[^ ]* [^:]*: //')"
+            kdrv="$(lspci -k -s "$slot_id" 2>/dev/null | awk -F': ' '/Kernel driver in use:/{print $2; exit}')"
+            kv "Placa de rede" "${desc} ${C_DIM}[driver: ${kdrv:-nenhum}]${C_RST}"
+            eth_found=1
+        done < <(lspci -D 2>/dev/null | awk '/Ethernet controller/{print $1}')
+        while IFS= read -r slot_id; do
+            [ -n "$slot_id" ] || continue
+            local desc kdrv
+            desc="$(lspci -nn -s "$slot_id" 2>/dev/null | sed 's/^[^ ]* [^:]*: //')"
+            kdrv="$(lspci -k -s "$slot_id" 2>/dev/null | awk -F': ' '/Kernel driver in use:/{print $2; exit}')"
+            kv "Placa Wi-Fi" "${desc} ${C_DIM}[driver: ${kdrv:-nenhum}]${C_RST}"
+            wifi_found=1
+        done < <(lspci -D 2>/dev/null | awk '/Network controller|Wireless/{print $1}')
+    fi
+    # Detecta também adaptadores Wi-Fi/Ethernet USB (com USB ID)
+    for netd in /sys/class/net/*; do
+        local ifn drv_n usb_dev usb_vid usb_pid usb_prod kind_lbl
+        ifn="$(basename "$netd")"
+        case "$ifn" in lo|docker*|br-*|veth*|virbr*) continue ;; esac
+        usb_dev="$(readlink -f "$netd/device/.." 2>/dev/null || true)"
+        if [ -r "$usb_dev/idVendor" ] && [ -r "$usb_dev/idProduct" ]; then
+            usb_vid="$(read_file "$usb_dev/idVendor")"
+            usb_pid="$(read_file "$usb_dev/idProduct")"
+            usb_prod="$(trim "$(read_file "$usb_dev/manufacturer") $(read_file "$usb_dev/product")")"
+            drv_n="$(basename "$(readlink -f "$netd/device/driver" 2>/dev/null)" 2>/dev/null || true)"
+            if [ -d "$netd/wireless" ] || [ -d "$netd/phy80211" ]; then
+                kind_lbl="Wi-Fi USB"; wifi_found=1
+            else
+                kind_lbl="Rede USB"; eth_found=1
+            fi
+            kv "$kind_lbl" "${usb_prod:-Dispositivo USB} [${usb_vid}:${usb_pid}] ${C_DIM}[driver: ${drv_n:-nenhum}]${C_RST}"
+        fi
+    done
+    [ "$eth_found" = "0" ]  && kv "Placa de rede" "Nenhuma detectada"
+    [ "$wifi_found" = "0" ] && kv "Placa Wi-Fi"   "Nenhuma detectada"
+
+    local if_list=""
+    for netd in /sys/class/net/*; do
+        local ifn oper drv_n
+        ifn="$(basename "$netd")"
+        case "$ifn" in lo|docker*|br-*|veth*|virbr*) continue ;; esac
+        oper="$(read_file "$netd/operstate")"
+        drv_n="$(basename "$(readlink -f "$netd/device/driver" 2>/dev/null)" 2>/dev/null || true)"
+        if_list="${if_list:+$if_list, }${ifn} (${oper:-?}${drv_n:+, $drv_n})"
+    done
+    [ -n "$if_list" ] && kv "Interfaces" "$if_list"
+
+    local bt_list=""
+    for btd in /sys/class/bluetooth/hci*; do
+        [ -e "$btd" ] || continue
+        local bname bdrv
+        bname="$(basename "$btd")"
+        bdrv="$(basename "$(readlink -f "$btd/device/driver" 2>/dev/null)" 2>/dev/null || true)"
+        bt_list="${bt_list:+$bt_list, }${bname}${bdrv:+ ($bdrv)}"
+    done
+    [ -n "$bt_list" ] && kv "Bluetooth" "$bt_list" || kv "Bluetooth" "Nenhum adaptador detectado"
+
+    # Armazenamento (NVMe / SATA / USB / SD)
+    hdr "ARMAZENAMENTO"
+    if command -v lsblk >/dev/null 2>&1; then
+        while IFS= read -r line; do
+            [ -n "$line" ] || continue
+            kv "Disco" "$line"
+        done < <(lsblk -d -n -o NAME,SIZE,TRAN,MODEL 2>/dev/null | awk '$1 !~ /^(loop|zram|sr)/ {
+            name=$1; size=$2; tran=$3;
+            $1=$2=$3=""; sub(/^[ \t]+/,"");
+            model=($0 != "" ? $0 : "Sem modelo");
+            printf "/dev/%s — %s [%s] %s\n", name, size, (tran != "" ? toupper(tran) : "BLOCK"), model
+        }')
+    fi
+    local data_df
+    data_df="$(df -h /Users 2>/dev/null | awk 'NR==2{printf "%s usados de %s (%s)", $3, $2, $5}')"
+    [ -n "$data_df" ] && kv "Espaço /Users" "$data_df"
+
+    # Dispositivos USB conectados (apenas VID:PID + nome genérico, sem serial/MAC/dados pessoais)
+    if command -v lsusb >/dev/null 2>&1; then
+        local usb_lines
+        usb_lines="$(lsusb 2>/dev/null | awk '!/Linux Foundation [0-9.]+ root hub/ {
+            sub(/^Bus [0-9]+ Device [0-9]+: ID /,"");
+            print
+        }')"
+        if [ -n "$usb_lines" ]; then
+            hdr "DISPOSITIVOS USB"
+            while IFS= read -r uline; do
+                [ -n "$uline" ] || continue
+                local uid="${uline%% *}"
+                local unm="${uline#* }"
+                kv "USB" "${unm} ${C_DIM}[${uid}]${C_RST}"
+            done <<< "$usb_lines"
+        fi
+    fi
+
+    # Saúde dos serviços
+    hdr "SAÚDE DO SISTEMA"
+    local failed
+    failed="$(systemctl --failed --no-legend --plain 2>/dev/null | awk '{print $1}' | paste -sd ', ' - || true)"
+    if [ -z "$failed" ]; then
+        kv "Serviços" "${C_OK}OK (nenhum serviço com falha)${C_RST}"
+    else
+        kv "Serviços" "${C_ERR}FALHA: $failed${C_RST}"
+    fi
+
+    if [ "$FULL" = "1" ] || [ "$SAVE" = "1" ]; then
+        hdr "ERROS RECENTES DO KERNEL / SYSTEMD (boot atual)"
+        journalctl -b -p err --no-pager -n 25 2>/dev/null | sed 's/^/  /' || true
+    fi
+}
+
+if [ "$SAVE" = "1" ]; then
+    out_file="${HOME:-/tmp}/lirio-report-$(date +%Y%m%d-%H%M%S).txt"
+    render_report > "$out_file"
+    printf 'Relatório salvo em: %s\n' "$out_file"
+else
+    render_report
+fi

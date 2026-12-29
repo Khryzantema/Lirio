@@ -1,0 +1,9 @@
+// Allow active local wheel administrators to switch CPU schedulers seamlessly
+// (matching 51-lirio-power-profiles.rules).
+polkit.addRule(function(action, subject) {
+    if (action.id == "org.lirio.scheduler" &&
+        subject.local && subject.active &&
+        subject.isInGroup("wheel")) {
+        return polkit.Result.YES;
+    }
+});

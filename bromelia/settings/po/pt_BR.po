@@ -2960,3 +2960,75 @@ msgstr "Suave"
 
 msgid "Vivid"
 msgstr "Vibrante"
+
+msgid "Graphics"
+msgstr "Placa de vídeo"
+
+msgid "Scheduler"
+msgstr "Escalonador"
+
+msgid "CPU, scheduler, sched_ext, BORE, EEVDF, turbo, boost, gaming, latency"
+msgstr "CPU, escalonador, scheduler, sched_ext, BORE, EEVDF, turbo, boost, jogos, latência"
+
+msgid "Active scheduler"
+msgstr "Escalonador ativo"
+
+msgid "Physical cores"
+msgstr "Núcleos físicos"
+
+msgid "CPU Scheduler"
+msgstr "Escalonador de CPU"
+
+msgid "BORE (Default)"
+msgstr "BORE (Padrão)"
+
+msgid "Burst-oriented interactive scheduler tuned for desktop responsiveness"
+msgstr "Escalonador interativo ajustado para responsividade no desktop"
+
+msgid "EEVDF (Standard Linux)"
+msgstr "EEVDF (Padrão Linux)"
+
+msgid "Mainline Linux fair scheduler without burst adjustments"
+msgstr "Escalonador padrão do kernel Linux sem ajustes de burst"
+
+msgid "Lírio Turbo (sched_ext)"
+msgstr "Lírio Turbo (sched_ext)"
+
+msgid "Packs tasks into preferred boost cores and overflows automatically under heavy load"
+msgstr "Mantém as tarefas nos núcleos de boost preferidos e transborda automaticamente sob carga alta"
+
+msgid "Low-Latency Gaming (sched_ext)"
+msgstr "Baixa Latência / Jogos (sched_ext)"
+
+msgid "Short 2 ms time slices spread across idle physical cores"
+msgstr "Fatias curtas de 2 ms distribuídas entre os núcleos físicos ociosos"
+
+msgid "Lírio Turbo Boost Packing"
+msgstr "Núcleos de Boost (Lírio Turbo)"
+
+msgid "Preferred boost cores: {n}"
+msgstr "Núcleos de boost preferidos: {n}"
+
+msgid "Keeps active tasks inside these physical cores to hold maximum turbo frequency, automatically overflowing to all remaining cores when load exceeds them."
+msgstr "Mantém as tarefas ativas dentro desses núcleos físicos para segurar a frequência máxima de turbo, transbordando automaticamente para os demais núcleos quando a carga estourar."
+
+msgid "Custom boost cores"
+msgstr "Definir núcleos manualmente"
+
+msgid "Cores"
+msgstr "Núcleos"
+
+msgid "{n} cores"
+msgstr "{n} núcleos"
+
+msgid "{total} ({boost} boost)"
+msgstr "{total} ({boost} boost)"
+
+msgid "Manual: keeping tasks on {n} of {total} physical cores for higher boost clocks, overflowing automatically to remaining cores under load."
+msgstr "Manual: mantém as tarefas em {n} de {total} núcleos físicos para boost mais alto, transbordando automaticamente sob carga."
+
+msgid "Automatic ({n} of {total} physical cores): packs active tasks for higher boost clocks and overflows automatically to all remaining cores under load."
+msgstr "Automático ({n} de {total} núcleos físicos): concentra tarefas para boost mais alto e transborda automaticamente sob carga."
+
+msgid "Could not switch scheduler (authentication canceled or unsupported)."
+msgstr "Não foi possível trocar o escalonador (autenticação cancelada ou não suportado)."

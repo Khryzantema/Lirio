@@ -100,6 +100,9 @@ public:
         card->addChild<InfoRow>(tr("System type"), about::architecture())->setName("about:info");
         card->addChild<InfoRow>(tr("Kernel version"), about::kernelVersion())->setName("about:info");
         card->addChild<InfoRow>(tr("Processor"), about::processor())->setName("about:info");
+        const std::string gpu = about::graphics();
+        if (!gpu.empty())
+            card->addChild<InfoRow>(tr("Graphics"), gpu)->setName("about:info");
         card->addChild<InfoRow>(tr("RAM"), about::memorySize())->setName("about:info");
         card->addChild<InfoRow>(tr("Internal storage"), about::internalStorage())->setName("about:info");
 

@@ -1,0 +1,14 @@
+[Unit]
+Description=Lírio CPU Scheduler Manager (BORE / EEVDF / sched_ext)
+After=local-fs.target
+
+[Service]
+Type=simple
+ExecStart=/System/Binaries/lirio-scheduler run
+Restart=on-failure
+RestartSec=2s
+OOMScoreAdjust=-900
+LimitMEMLOCK=infinity
+
+[Install]
+WantedBy=multi-user.target
