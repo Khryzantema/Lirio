@@ -2,5 +2,6 @@ out/
 *.log
 .git/
 .agents/
+docs/
 tools/lirio-install/target/
 tools/*/build/

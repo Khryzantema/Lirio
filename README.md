@@ -15,6 +15,10 @@
   <img alt="x86_64 UEFI" src="https://img.shields.io/badge/arch-x86__64%20UEFI-informational">
 </p>
 
+<p align="center">
+  <img alt="Lírio Linux 1.0.0 — Bromélia Desktop" src="docs/screenshots/desktop.jpg" width="900">
+</p>
+
 ---
 
 ## Features
