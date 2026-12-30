@@ -25,7 +25,7 @@
 
 - **Immutable & Atomic:** Read-only `/System` image with 3-slot A/B/C updates, Ed25519 signature verification, and automatic rollback if a boot fails.
 - **Clean Root Layout:** Legacy directories (`/usr`, `/etc`, `/var`, etc.) are hidden at the kernel level (`lirio-hide`) while keeping full Linux compatibility. User data lives in isolated Btrfs subvolumes (`/Users`, `/Apps`, `/AppData`, `/Config`).
-- **Bromélia Desktop:** Lightweight Wayland desktop (fork of Cutefish Desktop) with Light/Dark mode, accent colors, built-in apps, and live GTK/Qt theme sync.
+- **Bromélia Desktop:** Lightweight Wayland desktop forked from Cutefish Desktop, customized with a Wayland compositor, global menu bar, dock, built-in apps, and Lírio Settings (hardware info, keyboard shortcuts, and `sched_ext` scheduler controls).
 - **Apps Ready Out of the Box:** **Lírio AppStore** with Flathub (Flatpak) + drag-and-drop **AppImage** support, **Helium Browser**, **Docker + Distrobox**, and **Raven-Bromélia** (experimental Windows app runtime).
 - **Modern Hardware Support:** Linux 7.3 + BORE & `sched_ext` schedulers, Mesa Vulkan, NVIDIA Open (GTX 16xx / RTX 20xx+), PipeWire audio, Bluetooth, CUPS printing, and MTP.
 
