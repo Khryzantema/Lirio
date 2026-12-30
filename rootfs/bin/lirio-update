@@ -3,6 +3,7 @@
 set -euo pipefail
 
 CONFIG_FILE="/etc/lirio-update.conf"
+readonly KEY_DIR="/System/Defaults/Config/lirio-release.d"
 DEFAULT_URL="https://github.com/Khryzantema/Lirio/releases/latest/download"
 EFI_MNT="/run/lirio-efi"
 PENDING_FILE="/run/lirio-update-pending"
@@ -113,7 +114,7 @@ acquire_lock() {
     esac
 }
 
-KERNEL_OPTS="console=tty0 quiet loglevel=3 splash plymouth.use-simpledrm vt.global_cursor_default=0 nvidia-drm.modeset=1 nvidia-drm.fbdev=1 nouveau.atomic=1 nouveau.config=NvGspRm=1 selinux=0 systemd.gpt_auto=0"
+KERNEL_OPTS="console=tty0 quiet loglevel=3 splash vt.global_cursor_default=0 nvidia-drm.modeset=1 nvidia-drm.fbdev=1 nouveau.atomic=1 nouveau.config=NvGspRm=1 selinux=0 systemd.gpt_auto=0"
 
 get_kernel_opts() {
     local opts="$KERNEL_OPTS"
@@ -158,7 +159,7 @@ set_part_label() {
     local dev="$1" label="$2" pk partn
     read -r pk partn <<< "$(lsblk -no PKNAME,PARTN "$dev" | head -n 1)"
     [ -n "$pk" ] && [ -n "$partn" ] || die "não foi possível identificar disco/partição de $dev."
-    sfdisk --no-reread --part-label "/dev/$pk" "$partn" "$label" >/dev/null
+    sfdisk --no-reread --no-tell-kernel --part-label "/dev/$pk" "$partn" "$label" >/dev/null
 }
 
 # Extrai a versão de uma entry de slot na EFI (ou vazio se não existir)
@@ -236,6 +237,79 @@ fetch_file() {
             cp "$base/$name" "$dest"
             ;;
     esac
+}
+
+fetch_file_optional() {
+    local base="$1" name="$2" dest="$3"
+    base="${base%/}"
+    case "$base" in
+        https://*)
+            curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 --retry-delay 2 -o "$dest" "$base/$name" 2>/dev/null
+            ;;
+        http://*)
+            curl -fsSL --retry 3 --retry-delay 2 -o "$dest" "$base/$name" 2>/dev/null
+            ;;
+        *)
+            [ -f "$base/$name" ] && cp "$base/$name" "$dest"
+            ;;
+    esac
+}
+
+is_remote_src() {
+    case "$1" in
+        http://*|https://*) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+verify_manifest_signature() {
+    local src="$1" mf="$2" sig="$3" allow_unsigned="${4:-0}" quiet="${5:-0}"
+    local key_dir="$KEY_DIR"
+
+    if is_remote_src "$src" && [ "$allow_unsigned" -eq 1 ]; then
+        die "--allow-unsigned só é permitido para diretórios locais (nunca para URLs remotas)."
+    fi
+
+    if ! fetch_file_optional "$src" "manifest.env.sig" "$sig"; then
+        if ! is_remote_src "$src" && [ "$allow_unsigned" -eq 1 ]; then
+            [ "$quiet" -eq 0 ] && info "AVISO: manifest.env.sig ausente (permitido via --allow-unsigned em diretório local)."
+            return 0
+        fi
+        if is_remote_src "$src"; then
+            die "manifest.env.sig ausente em $src — atualização recusada por segurança."
+        else
+            die "manifest.env.sig ausente em $src. Assine com 'just release' ou use --allow-unsigned para teste local."
+        fi
+    fi
+
+    local sig_size
+    sig_size="$(stat -c %s "$sig" 2>/dev/null || echo 0)"
+    if [ "$sig_size" -le 0 ] || [ "$sig_size" -gt 256 ]; then
+        die "manifest.env.sig corrompido (tamanho inesperado: ${sig_size} bytes)."
+    fi
+
+    if ! command -v openssl >/dev/null 2>&1; then
+        die "openssl não encontrado para verificar a assinatura Ed25519."
+    fi
+
+    shopt -s nullglob
+    local pubkeys=("$key_dir"/*.pub)
+    if [ ${#pubkeys[@]} -eq 0 ] && [ "$key_dir" = "/System/Defaults/Config/lirio-release.d" ] && [ -d /etc/lirio-release.d ]; then
+        pubkeys=(/etc/lirio-release.d/*.pub)
+    fi
+    shopt -u nullglob
+
+    [ ${#pubkeys[@]} -gt 0 ] || die "nenhuma chave pública de release encontrada em $key_dir."
+
+    local pub
+    for pub in "${pubkeys[@]}"; do
+        if openssl pkeyutl -verify -pubin -inkey "$pub" -rawin -in "$mf" -sigfile "$sig" >/dev/null 2>&1; then
+            [ "$quiet" -eq 0 ] && info "Assinatura Ed25519 verificada ($(basename "$pub"))."
+            return 0
+        fi
+    done
+
+    die "ASSINATURA INVÁLIDA em manifest.env.sig — manifesto adulterado ou assinado por chave desconhecida!"
 }
 
 parse_manifest() {
@@ -379,19 +453,25 @@ cmd_status() {
 
 cmd_check() {
     local porcelain=0
+    local allow_unsigned=0
     local src="$UPDATE_URL"
     while [ $# -gt 0 ]; do
         case "$1" in
             --porcelain) porcelain=1; shift ;;
+            --allow-unsigned) allow_unsigned=1; shift ;;
             --from) src="${2:?faltou URL ou diretório após --from}"; shift 2 ;;
             *) src="$1"; shift ;;
         esac
     done
+    if is_remote_src "$src" && [ "$allow_unsigned" -eq 1 ]; then
+        die "--allow-unsigned só é permitido para diretórios locais (nunca para URLs remotas)."
+    fi
     local cur_ver
     cur_ver="$(get_current_version)"
     WORK_DIR="$(mktemp -d /tmp/lirio-update.XXXXXX)"
     [ "$porcelain" -eq 0 ] && info "Consultando manifesto em $src..."
     fetch_file "$src" "manifest.env" "$WORK_DIR/manifest.env"
+    verify_manifest_signature "$src" "$WORK_DIR/manifest.env" "$WORK_DIR/manifest.env.sig" "$allow_unsigned" "$porcelain"
     parse_manifest "$WORK_DIR/manifest.env"
 
     local update_avail="no"
@@ -437,15 +517,21 @@ cmd_apply() {
     require_root apply
     local src="$UPDATE_URL"
     local force=0
+    local allow_unsigned=0
     local explicit_slot=""
     while [ $# -gt 0 ]; do
         case "$1" in
             --from) src="${2:?faltou URL ou diretório após --from}"; shift 2 ;;
             --slot) explicit_slot="${2:?faltou a/b/c após --slot}"; shift 2 ;;
             --force) force=1; shift ;;
+            --allow-unsigned) allow_unsigned=1; shift ;;
             *) die "argumento desconhecido: $1" ;;
         esac
     done
+
+    if is_remote_src "$src" && [ "$allow_unsigned" -eq 1 ]; then
+        die "--allow-unsigned só é permitido para diretórios locais (nunca para URLs remotas)."
+    fi
 
     local active target target_label target_dev cur_ver
     active="$(get_active_slot)"
@@ -468,6 +554,7 @@ cmd_apply() {
 
     info "Baixando manifesto de $src..."
     fetch_file "$src" "manifest.env" "$WORK_DIR/manifest.env"
+    verify_manifest_signature "$src" "$WORK_DIR/manifest.env" "$WORK_DIR/manifest.env.sig" "$allow_unsigned" 0
     parse_manifest "$WORK_DIR/manifest.env"
 
     if ! version_gt "$MANIFEST_VERSION" "$cur_ver" && [ "$force" -eq 0 ]; then
@@ -723,9 +810,9 @@ Uso: lirio-update <comando> [opções]
 
 Comandos:
   status                         Mostra versão atual e todos os slots (A/B/C)
-  check [url|dir]                Verifica se há atualização disponível
-  apply [--from url|dir] [--slot a|b|c] [--force]
-                                 Baixa, valida SHA-256 e grava no slot mais antigo/vazio
+  check [url|dir]                Verifica assinatura Ed25519 e se há atualização disponível
+  apply [--from url|dir] [--slot a|b|c] [--force] [--allow-unsigned]
+                                 Valida assinatura Ed25519 + SHA-256 e grava no slot inativo
   rollback [a|b|c]               Volta o próximo boot para o slot anterior (ou escolhido)
   confirm-boot                   Marca o slot atual como saudável (usado pelo systemd)
 EOF

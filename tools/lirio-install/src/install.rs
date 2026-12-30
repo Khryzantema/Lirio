@@ -699,7 +699,7 @@ type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, name=\"PERSIST\"
              version {ver}\n\
              linux   /vmlinuz-a\n\
              initrd  /initramfs-a.img\n\
-             options root=PARTLABEL=SYSTEM_A console=tty0 quiet loglevel=3 splash plymouth.use-simpledrm vt.global_cursor_default=0 nvidia-drm.modeset=1 nvidia-drm.fbdev=1 nouveau.atomic=1 nouveau.config=NvGspRm=1 selinux=0 systemd.gpt_auto=0\n",
+             options root=PARTLABEL=SYSTEM_A console=tty0 quiet loglevel=3 splash vt.global_cursor_default=0 nvidia-drm.modeset=1 nvidia-drm.fbdev=1 nouveau.atomic=1 nouveau.config=NvGspRm=1 selinux=0 systemd.gpt_auto=0\n",
             ver = os_version
         ),
     )

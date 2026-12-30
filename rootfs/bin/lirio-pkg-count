@@ -1,5 +1,5 @@
 #!/bin/sh
-# Prints installed package counts for fastfetch (system + flatpak)
+# Prints installed package counts for fastfetch (system + flatpak + appimage)
 sys_count=0
 if [ -f /System/Resources/lirio-packages.txt ]; then
     sys_count=$(wc -l < /System/Resources/lirio-packages.txt | tr -d ' ')
@@ -10,8 +10,22 @@ if command -v flatpak >/dev/null 2>&1; then
     fp_count=$(flatpak list --columns=application 2>/dev/null | grep -c . || true)
 fi
 
+ai_count=0
+user_ai_dir="${XDG_DATA_HOME:-$HOME/.local/share}/lirio/appimages/apps"
+ai_count=$(
+    {
+        for f in /Apps/appimage/apps/*.AppImage /Apps/appimage/apps/*.appimage \
+                 "$user_ai_dir"/*.AppImage "$user_ai_dir"/*.appimage; do
+            [ -f "$f" ] && basename "$f"
+        done
+    } | sort -u | grep -c . || true
+)
+
+out="${sys_count} (system)"
 if [ "$fp_count" -gt 0 ] 2>/dev/null; then
-    printf '%s (system), %s (flatpak)\n' "$sys_count" "$fp_count"
-else
-    printf '%s (system)\n' "$sys_count"
+    out="${out}, ${fp_count} (flatpak)"
 fi
+if [ "$ai_count" -gt 0 ] 2>/dev/null; then
+    out="${out}, ${ai_count} (appimage)"
+fi
+printf '%s\n' "$out"

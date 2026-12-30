@@ -909,18 +909,32 @@ sk_sp<SkImage> IconLoader::rasterise(const std::string& path, int size, const Co
     auto [decoded, result] = codec->getImage();
     if (!decoded)
         return nullptr;
+    // Progressive halving before Mitchell cubic avoids aliasing when downscaling
+    // high-resolution PNG icons (e.g. 256/512px AppImage icons -> 48/64px).
+    const SkScalar extent = SkScalar(icns ? size * kIcnsScale : size);
+    while (decoded->width() > extent * 2 && decoded->height() > extent * 2) {
+        const int w = std::max(1, decoded->width() / 2);
+        const int h = std::max(1, decoded->height() / 2);
+        sk_sp<SkSurface> half = SkSurfaces::Raster(SkImageInfo::MakeN32Premul(w, h));
+        if (!half)
+            break;
+        half->getCanvas()->clear(SK_ColorTRANSPARENT);
+        half->getCanvas()->drawImageRect(decoded, SkRect::MakeIWH(w, h),
+                                         SkSamplingOptions(SkFilterMode::kLinear));
+        decoded = half->makeImageSnapshot();
+    }
     sk_sp<SkSurface> surface = SkSurfaces::Raster(SkImageInfo::MakeN32Premul(size, size));
     if (!surface)
         return nullptr;
     surface->getCanvas()->clear(SK_ColorTRANSPARENT);
-    const SkScalar extent = SkScalar(icns ? size * kIcnsScale : size);
-    // A larger picture is scaled down smoothly; a smaller
-    // one stays as it is and the item stretches it, sampled linearly.
     const bool larger = decoded->width() > extent || decoded->height() > extent;
     const SkSamplingOptions sampling = larger ? SkSamplingOptions(SkCubicResampler::Mitchell())
                                               : SkSamplingOptions(SkFilterMode::kLinear);
+    SkPaint paint;
+    paint.setAntiAlias(true);
     const SkScalar inset = (SkScalar(size) - extent) / 2;
-    surface->getCanvas()->drawImageRect(decoded, SkRect::MakeXYWH(inset, inset, extent, extent), sampling);
+    surface->getCanvas()->drawImageRect(decoded, SkRect::MakeXYWH(inset, inset, extent, extent),
+                                        sampling, &paint);
     return surface->makeImageSnapshot();
 }
 

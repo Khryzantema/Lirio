@@ -24,8 +24,6 @@ find_part() {
 
 ROOT_LABEL="SYSTEM_A"
 LIVE_MODE=0
-SPLASH=0
-NO_PLYMOUTH=0
 set -f
 for arg in $(cat /proc/cmdline); do
     case "$arg" in
@@ -35,35 +33,11 @@ for arg in $(cat /proc/cmdline); do
         lirio.live=1)
             LIVE_MODE=1
             ;;
-        splash)
-            SPLASH=1
-            ;;
-        plymouth.enable=0)
-            NO_PLYMOUTH=1
-            ;;
     esac
 done
 set +f
 
-PLYMOUTH_STARTED=0
-if [ "$SPLASH" = "1" ] && [ "$NO_PLYMOUTH" = "0" ] && [ -x /sbin/plymouthd ]; then
-    # Aguarda brevemente o simpledrm/fb aparecer antes de subir o splash
-    w=0
-    while [ "$w" -lt 15 ] && [ ! -e /dev/dri/card0 ] && [ ! -e /dev/fb0 ]; do
-        sleep 0.1
-        w=$((w + 1))
-    done
-    mkdir -p /run/plymouth
-    if /sbin/plymouthd --mode=boot --pid-file=/run/plymouth/pid --attach-to-session 2>/dev/null; then
-        /bin/plymouth --show-splash 2>/dev/null || true
-        PLYMOUTH_STARTED=1
-    fi
-fi
-
 emergency_shell() {
-    if [ "$PLYMOUTH_STARTED" = "1" ]; then
-        /bin/plymouth quit 2>/dev/null || true
-    fi
     exec /bin/sh
 }
 
@@ -210,9 +184,5 @@ ln -s Temp tmp
 mkdir -p run
 printf "bin\nsbin\nlib\nlib64\nusr\netc\nvar\ntmp\nrun\nproc\nsys\ndev\n" > .hidden
 
-# 6. Transfere /run (incluindo plymouthd) e entrega o controle definitivo (PID 1) para o systemd
-if [ "$PLYMOUTH_STARTED" = "1" ]; then
-    /bin/plymouth update-root-fs --new-root-dir=/newroot 2>/dev/null || true
-fi
-mount --move /run /newroot/run 2>/dev/null || true
+# 6. Entrega o controle definitivo (PID 1) para o systemd (que sobe udev + Plymouth gráfico)
 exec switch_root /newroot /System/lib/systemd/systemd

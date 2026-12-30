@@ -1,7 +1,8 @@
 # --- STAGE 1: Ambiente base de compilação (base Debian pinada + ccache 12G + apt cache) ---
-ARG LIRIO_VERSION=0.9.5
+ARG LIRIO_VERSION=0.9.6
 ARG NVIDIA_VER=620.85.02
 ARG HELIUM_VER=0.23.4.1
+ARG FIRMWARE_VER=20261124
 FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS builder
 RUN rm -f /etc/apt/apt.conf.d/docker-clean \
     && printf 'Binary::apt::APT::Keep-Downloaded-Packages "true";\n' > /etc/apt/apt.conf.d/keep-cache
@@ -35,7 +36,7 @@ COPY scripts/lirio-pkg.sh ./scripts/
 # --- STAGE 2: Kernel Linux 7.3.7 (x86-64-v2 + lirio-hide, compilado 100% em RAM tmpfs) ---
 FROM builder AS kernel
 ARG KERNEL_VER=7.3.7
-ARG NVIDIA_VER=620.85.02
+ARG NVIDIA_VER
 WORKDIR /build
 COPY kernel/distro.fragment .
 COPY kernel/apply-lirio-hide.pl .
@@ -45,23 +46,28 @@ RUN --mount=type=cache,id=lirio-apt-cache,target=/var/cache/apt,sharing=locked \
 RUN --mount=type=cache,id=lirio-ccache,target=/root/.cache/ccache \
     --mount=type=cache,id=lirio-src,target=/cache \
     --mount=type=tmpfs,target=/tmp \
-    set -e; \
+    set -eu; \
     f="/cache/linux-headers-${KERNEL_VER}.tar.xz"; \
-    if [ ! -s "$f" ]; then \
-        curl -fsSL --http1.1 --retry 5 --retry-delay 3 -o "$f.part.$$" \
-            "https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-${KERNEL_VER}.tar.xz" \
-        && mv "$f.part.$$" "$f"; \
-    fi; \
+    ( flock 9; \
+      if [ ! -s "$f" ] || ! xz -t "$f" 2>/dev/null; then \
+          rm -f "$f"; \
+          tmp="$(mktemp "$f.part.XXXXXX")"; \
+          curl -fsSL --http1.1 --retry 5 --retry-delay 3 -o "$tmp" \
+              "https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-${KERNEL_VER}.tar.xz" \
+          && mv "$tmp" "$f"; \
+      fi ) 9>"$f.lock"; \
     mkdir -p /tmp/linux; \
     tar -xJf "$f" -C /tmp/linux --strip-components=1; \
     cd /tmp/linux; \
     cp /build/distro.fragment /build/apply-lirio-hide.pl .; \
     p="/cache/0001-linux7.3-rc2-bore-7.0.4.patch"; \
-    if [ ! -s "$p" ]; then \
-        curl -fsSL --http1.1 --retry 5 --retry-delay 3 -o "$p.part.$$" \
-            "https://raw.githubusercontent.com/firelzrd/bore-scheduler/19cfa07068e359e7c0b00fd12b1738f1416a0e5d/patches/stable/0001-linux7.3-rc2-bore-7.0.4.patch" \
-        && mv "$p.part.$$" "$p"; \
-    fi; \
+    ( flock 9; \
+      if [ ! -s "$p" ]; then \
+          tmp="$(mktemp "$p.part.XXXXXX")"; \
+          curl -fsSL --http1.1 --retry 5 --retry-delay 3 -o "$tmp" \
+              "https://raw.githubusercontent.com/firelzrd/bore-scheduler/19cfa07068e359e7c0b00fd12b1738f1416a0e5d/patches/stable/0001-linux7.3-rc2-bore-7.0.4.patch" \
+          && mv "$tmp" "$p"; \
+      fi ) 9>"$p.lock"; \
     patch -p1 < "$p"; \
     perl apply-lirio-hide.pl; \
     make defconfig; \
@@ -71,11 +77,13 @@ RUN --mount=type=cache,id=lirio-ccache,target=/root/.cache/ccache \
     make -j"$(nproc)" KCFLAGS="-march=x86-64-v2" bzImage modules; \
     make INSTALL_MOD_PATH=/kmods INSTALL_MOD_STRIP=1 modules_install; \
     nv="/cache/open-gpu-kernel-modules-${NVIDIA_VER}.tar.gz"; \
-    if [ ! -s "$nv" ]; then \
-        curl -fsSL --http1.1 --retry 5 --retry-delay 3 -o "$nv.part.$$" \
-            "https://github.com/NVIDIA/open-gpu-kernel-modules/archive/refs/tags/${NVIDIA_VER}.tar.gz" \
-        && mv "$nv.part.$$" "$nv"; \
-    fi; \
+    ( flock 9; \
+      if [ ! -s "$nv" ]; then \
+          tmp="$(mktemp "$nv.part.XXXXXX")"; \
+          curl -fsSL --http1.1 --retry 5 --retry-delay 3 -o "$tmp" \
+              "https://github.com/NVIDIA/open-gpu-kernel-modules/archive/refs/tags/${NVIDIA_VER}.tar.gz" \
+          && mv "$tmp" "$nv"; \
+      fi ) 9>"$nv.lock"; \
     KVER=$(basename /kmods/lib/modules/*); \
     mkdir -p /tmp/nvidia-open "/kmods/lib/modules/${KVER}/extra/nvidia"; \
     tar -xzf "$nv" -C /tmp/nvidia-open --strip-components=1; \
@@ -92,13 +100,15 @@ ARG BUSYBOX_VER=1.37.0
 RUN --mount=type=cache,id=lirio-src,target=/cache \
     --mount=type=cache,id=lirio-ccache,target=/root/.cache/ccache \
     --mount=type=tmpfs,target=/tmp \
-    set -e; \
+    set -eu; \
     f="/cache/busybox-${BUSYBOX_VER}.tar.bz2"; \
-    if [ ! -s "$f" ]; then \
-        curl -fsSL --http1.1 --retry 5 --retry-delay 3 -o "$f.part.$$" \
-            "https://busybox.net/downloads/busybox-${BUSYBOX_VER}.tar.bz2" \
-        && mv "$f.part.$$" "$f"; \
-    fi; \
+    ( flock 9; \
+      if [ ! -s "$f" ]; then \
+          tmp="$(mktemp "$f.part.XXXXXX")"; \
+          curl -fsSL --http1.1 --retry 5 --retry-delay 3 -o "$tmp" \
+              "https://busybox.net/downloads/busybox-${BUSYBOX_VER}.tar.bz2" \
+          && mv "$tmp" "$f"; \
+      fi ) 9>"$f.lock"; \
     mkdir -p /tmp/busybox; \
     tar -xjf "$f" -C /tmp/busybox --strip-components=1; \
     cd /tmp/busybox; \
@@ -111,22 +121,27 @@ RUN --mount=type=cache,id=lirio-src,target=/cache \
 # --- STAGE 4: Early CPU microcode Intel/AMD (em RAM tmpfs) ---
 FROM builder AS initramfs-ucode
 ARG INTEL_UCODE_TAG=microcode-20261110
-ARG FIRMWARE_VER=20261124
+ARG FIRMWARE_VER
 RUN --mount=type=cache,id=lirio-src,target=/cache \
     --mount=type=tmpfs,target=/tmp \
-    set -e; \
+    set -eu; \
     iu="/cache/intel-${INTEL_UCODE_TAG}.tar.gz"; \
-    if [ ! -s "$iu" ]; then \
-        curl -fsSL --http1.1 --retry 5 --retry-delay 3 -o "$iu.part.$$" \
-            "https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/archive/refs/tags/${INTEL_UCODE_TAG}.tar.gz" \
-        && mv "$iu.part.$$" "$iu"; \
-    fi; \
+    ( flock 9; \
+      if [ ! -s "$iu" ]; then \
+          tmp="$(mktemp "$iu.part.XXXXXX")"; \
+          curl -fsSL --http1.1 --retry 5 --retry-delay 3 -o "$tmp" \
+              "https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/archive/refs/tags/${INTEL_UCODE_TAG}.tar.gz" \
+          && mv "$tmp" "$iu"; \
+      fi ) 9>"$iu.lock"; \
     fw="/cache/linux-firmware-${FIRMWARE_VER}.tar.xz"; \
-    if [ ! -s "$fw" ]; then \
-        curl -fsSL --http1.1 --retry 5 --retry-delay 3 -o "$fw.part.$$" \
-            "https://cdn.kernel.org/pub/linux/kernel/firmware/linux-firmware-${FIRMWARE_VER}.tar.xz" \
-        && mv "$fw.part.$$" "$fw"; \
-    fi; \
+    ( flock 9; \
+      if [ ! -s "$fw" ] || ! xz -t "$fw" 2>/dev/null; then \
+          rm -f "$fw"; \
+          tmp="$(mktemp "$fw.part.XXXXXX")"; \
+          curl -fsSL --http1.1 --retry 5 --retry-delay 3 -o "$tmp" \
+              "https://cdn.kernel.org/pub/linux/kernel/firmware/linux-firmware-${FIRMWARE_VER}.tar.xz" \
+          && mv "$tmp" "$fw"; \
+      fi ) 9>"$fw.lock"; \
     mkdir -p /tmp/ucode-work/intel /tmp/ucode-work/amd /tmp/ucode-cpio/kernel/x86/microcode; \
     tar -xzf "$iu" -C /tmp/ucode-work/intel --strip-components=1; \
     cat /tmp/ucode-work/intel/intel-ucode/* > /tmp/ucode-cpio/kernel/x86/microcode/GenuineIntel.bin; \
@@ -201,18 +216,21 @@ COPY --from=stage-desktop-experience /build/out ./out
 
 # --- STAGE 5I-1: Firmware de hardware real (extraído em RAM tmpfs) ---
 FROM builder AS stage-firmware
-ARG FIRMWARE_VER=20261124
+ARG FIRMWARE_VER
 ARG REGDB_VER=2026.09.03
 ARG SOF_VER=2026.09.2
 RUN --mount=type=cache,id=lirio-src,target=/cache \
     --mount=type=tmpfs,target=/tmp \
     set -e; \
     f="/cache/linux-firmware-${FIRMWARE_VER}.tar.xz"; \
-    if [ ! -s "$f" ]; then \
-        curl -fsSL --http1.1 --retry 5 --retry-delay 3 -o "$f.part.$$" \
-            "https://cdn.kernel.org/pub/linux/kernel/firmware/linux-firmware-${FIRMWARE_VER}.tar.xz" \
-        && mv "$f.part.$$" "$f"; \
-    fi; \
+    ( flock 9; \
+      if [ ! -s "$f" ] || ! xz -t "$f" 2>/dev/null; then \
+          rm -f "$f"; \
+          tmp="$(mktemp "$f.part.XXXXXX")"; \
+          curl -fsSL --http1.1 --retry 5 --retry-delay 3 -o "$tmp" \
+              "https://cdn.kernel.org/pub/linux/kernel/firmware/linux-firmware-${FIRMWARE_VER}.tar.xz" \
+          && mv "$tmp" "$f"; \
+      fi ) 9>"$f.lock"; \
     mkdir -p /tmp/fw /fw; \
     tar -xJf "$f" -C /tmp/fw --strip-components=1 \
        --wildcards \
@@ -236,21 +254,25 @@ RUN --mount=type=cache,id=lirio-src,target=/cache \
        done; \
     rm -rf /tmp/fw; \
     s="/cache/sof-bin-${SOF_VER}.tar.gz"; \
-    if [ ! -s "$s" ]; then \
-        curl -fsSL --http1.1 --retry 5 --retry-delay 3 -o "$s.part" \
-            "https://github.com/thesofproject/sof-bin/releases/download/v${SOF_VER}/sof-bin-${SOF_VER}.tar.gz" \
-        && mv "$s.part" "$s"; \
-    fi; \
+    ( flock 9; \
+      if [ ! -s "$s" ]; then \
+          tmp="$(mktemp "$s.part.XXXXXX")"; \
+          curl -fsSL --http1.1 --retry 5 --retry-delay 3 -o "$tmp" \
+              "https://github.com/thesofproject/sof-bin/releases/download/v${SOF_VER}/sof-bin-${SOF_VER}.tar.gz" \
+          && mv "$tmp" "$s"; \
+      fi ) 9>"$s.lock"; \
     mkdir -p /tmp/sof /fw/intel; \
     tar -xzf "$s" -C /tmp/sof --strip-components=1; \
     cp -a /tmp/sof/sof /tmp/sof/sof-ace-tplg /tmp/sof/sof-ipc4 /tmp/sof/sof-ipc4-lib /tmp/sof/sof-ipc4-tplg /tmp/sof/sof-tplg /fw/intel/; \
     rm -rf /tmp/sof; \
     r="/cache/wireless-regdb-${REGDB_VER}.tar.xz"; \
-    if [ ! -s "$r" ]; then \
-        curl -fsSL --http1.1 --retry 5 --retry-delay 3 -o "$r.part" \
-            "https://cdn.kernel.org/pub/software/network/wireless-regdb/wireless-regdb-${REGDB_VER}.tar.xz" \
-        && mv "$r.part" "$r"; \
-    fi; \
+    ( flock 9; \
+      if [ ! -s "$r" ]; then \
+          tmp="$(mktemp "$r.part.XXXXXX")"; \
+          curl -fsSL --http1.1 --retry 5 --retry-delay 3 -o "$tmp" \
+              "https://cdn.kernel.org/pub/software/network/wireless-regdb/wireless-regdb-${REGDB_VER}.tar.xz" \
+          && mv "$tmp" "$r"; \
+      fi ) 9>"$r.lock"; \
     mkdir -p /tmp/regdb; \
     tar -xJf "$r" -C /tmp/regdb --strip-components=1; \
     install -Dm644 /tmp/regdb/regulatory.db /fw/regulatory.db; \
@@ -278,34 +300,42 @@ RUN --mount=type=cache,id=lirio-apt-cache,target=/var/cache/apt,sharing=locked \
 ARG FASTFETCH_VER=2.73.1
 ARG NERDFONTS_VER=3.5.1
 RUN --mount=type=cache,id=lirio-src,target=/cache \
+    --mount=type=tmpfs,target=/tmp \
+    set -eu; \
     ff="/cache/fastfetch-${FASTFETCH_VER}-linux-amd64.tar.gz"; \
-    if [ ! -s "$ff" ]; then \
-        curl -fsSL --http1.1 --retry 5 --retry-delay 3 -o "$ff.part.$$" \
-            "https://github.com/fastfetch-cli/fastfetch/releases/download/${FASTFETCH_VER}/fastfetch-linux-amd64.tar.gz" \
-        && mv "$ff.part.$$" "$ff"; \
-    fi; \
-    mkdir -p /tmp/ff && tar -xzf "$ff" -C /tmp/ff \
-    && install -Dm755 /tmp/ff/*/usr/bin/fastfetch /assets/Binaries/fastfetch \
-    && rm -rf /tmp/ff \
-    && nf="/cache/NerdFontsSymbolsOnly-${NERDFONTS_VER}.zip"; \
-    if [ ! -s "$nf" ]; then \
-        curl -fsSL --http1.1 --retry 5 --retry-delay 3 -o "$nf.part.$$" \
-            "https://github.com/ryanoasis/nerd-fonts/releases/download/v${NERDFONTS_VER}/NerdFontsSymbolsOnly.zip" \
-        && mv "$nf.part.$$" "$nf"; \
-    fi; \
-    rm -rf /tmp/nerd-fonts \
-    && python3 -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$nf" /tmp/nerd-fonts \
-    && install -d /assets/Resources/fonts/nerd \
-    && install -m644 /tmp/nerd-fonts/SymbolsNerdFontMono-Regular.ttf /assets/Resources/fonts/nerd/ \
-    && install -m644 /tmp/nerd-fonts/SymbolsNerdFont-Regular.ttf /assets/Resources/fonts/nerd/ \
-    && install -m644 /tmp/nerd-fonts/LICENSE /assets/Resources/fonts/nerd/LICENSE \
-    && rm -rf /tmp/nerd-fonts \
-    && fh="/cache/flathub.flatpakrepo"; \
-    if [ ! -s "$fh" ]; then \
-        curl -fsSL --http1.1 --retry 5 --retry-delay 3 -o "$fh.part.$$" \
-            "https://dl.flathub.org/repo/flathub.flatpakrepo" \
-        && mv "$fh.part.$$" "$fh"; \
-    fi; \
+    ( flock 9; \
+      if [ ! -s "$ff" ]; then \
+          tmp="$(mktemp "$ff.part.XXXXXX")"; \
+          curl -fsSL --http1.1 --retry 5 --retry-delay 3 -o "$tmp" \
+              "https://github.com/fastfetch-cli/fastfetch/releases/download/${FASTFETCH_VER}/fastfetch-linux-amd64.tar.gz" \
+          && mv "$tmp" "$ff"; \
+      fi ) 9>"$ff.lock"; \
+    mkdir -p /tmp/ff && tar -xzf "$ff" -C /tmp/ff; \
+    install -Dm755 /tmp/ff/*/usr/bin/fastfetch /assets/Binaries/fastfetch; \
+    rm -rf /tmp/ff; \
+    nf="/cache/NerdFontsSymbolsOnly-${NERDFONTS_VER}.zip"; \
+    ( flock 9; \
+      if [ ! -s "$nf" ]; then \
+          tmp="$(mktemp "$nf.part.XXXXXX")"; \
+          curl -fsSL --http1.1 --retry 5 --retry-delay 3 -o "$tmp" \
+              "https://github.com/ryanoasis/nerd-fonts/releases/download/v${NERDFONTS_VER}/NerdFontsSymbolsOnly.zip" \
+          && mv "$tmp" "$nf"; \
+      fi ) 9>"$nf.lock"; \
+    rm -rf /tmp/nerd-fonts; \
+    python3 -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$nf" /tmp/nerd-fonts; \
+    install -d /assets/Resources/fonts/nerd; \
+    install -m644 /tmp/nerd-fonts/SymbolsNerdFontMono-Regular.ttf /assets/Resources/fonts/nerd/; \
+    install -m644 /tmp/nerd-fonts/SymbolsNerdFont-Regular.ttf /assets/Resources/fonts/nerd/; \
+    install -m644 /tmp/nerd-fonts/LICENSE /assets/Resources/fonts/nerd/LICENSE; \
+    rm -rf /tmp/nerd-fonts; \
+    fh="/cache/flathub.flatpakrepo"; \
+    ( flock 9; \
+      if [ ! -s "$fh" ]; then \
+          tmp="$(mktemp "$fh.part.XXXXXX")"; \
+          curl -fsSL --http1.1 --retry 5 --retry-delay 3 -o "$tmp" \
+              "https://dl.flathub.org/repo/flathub.flatpakrepo" \
+          && mv "$tmp" "$fh"; \
+      fi ) 9>"$fh.lock"; \
     install -Dm644 "$fh" /assets/Resources/flathub.flatpakrepo
 
 # --- STAGE 5I-3: Instalador Rust TUI (build incremental com cache de target/) ---
@@ -343,30 +373,36 @@ ARG BUILDX_VER=0.39.1
 ARG DISTROBOX_VER=1.8.2.6
 RUN --mount=type=cache,id=lirio-src,target=/cache \
     --mount=type=tmpfs,target=/tmp \
-    set -e; \
+    set -eu; \
     d="/cache/docker-${DOCKER_VER}.tgz"; \
-    if [ ! -s "$d" ]; then \
-        curl -fsSL --http1.1 --retry 5 --retry-delay 3 -o "$d.part" \
-            "https://download.docker.com/linux/static/stable/x86_64/docker-${DOCKER_VER}.tgz" \
-        && mv "$d.part" "$d"; \
-    fi; \
+    ( flock 9; \
+      if [ ! -s "$d" ]; then \
+          tmp="$(mktemp "$d.part.XXXXXX")"; \
+          curl -fsSL --http1.1 --retry 5 --retry-delay 3 -o "$tmp" \
+              "https://download.docker.com/linux/static/stable/x86_64/docker-${DOCKER_VER}.tgz" \
+          && mv "$tmp" "$d"; \
+      fi ) 9>"$d.lock"; \
     mkdir -p /tmp/docker /docker/Binaries /docker/Libraries/docker/cli-plugins; \
     tar -xzf "$d" -C /tmp/docker --strip-components=1; \
     install -m755 /tmp/docker/* /docker/Binaries/; \
     rm -rf /tmp/docker; \
     bx="/cache/buildx-v${BUILDX_VER}.linux-amd64"; \
-    if [ ! -s "$bx" ]; then \
-        curl -fsSL --http1.1 --retry 5 --retry-delay 3 -o "$bx.part" \
-            "https://github.com/docker/buildx/releases/download/v${BUILDX_VER}/buildx-v${BUILDX_VER}.linux-amd64" \
-        && mv "$bx.part" "$bx"; \
-    fi; \
+    ( flock 9; \
+      if [ ! -s "$bx" ]; then \
+          tmp="$(mktemp "$bx.part.XXXXXX")"; \
+          curl -fsSL --http1.1 --retry 5 --retry-delay 3 -o "$tmp" \
+              "https://github.com/docker/buildx/releases/download/v${BUILDX_VER}/buildx-v${BUILDX_VER}.linux-amd64" \
+          && mv "$tmp" "$bx"; \
+      fi ) 9>"$bx.lock"; \
     install -m755 "$bx" /docker/Libraries/docker/cli-plugins/docker-buildx; \
     db="/cache/distrobox-${DISTROBOX_VER}.tar.gz"; \
-    if [ ! -s "$db" ]; then \
-        curl -fsSL --http1.1 --retry 5 --retry-delay 3 -o "$db.part" \
-            "https://github.com/89luca89/distrobox/archive/refs/tags/${DISTROBOX_VER}.tar.gz" \
-        && mv "$db.part" "$db"; \
-    fi; \
+    ( flock 9; \
+      if [ ! -s "$db" ]; then \
+          tmp="$(mktemp "$db.part.XXXXXX")"; \
+          curl -fsSL --http1.1 --retry 5 --retry-delay 3 -o "$tmp" \
+              "https://github.com/89luca89/distrobox/archive/refs/tags/${DISTROBOX_VER}.tar.gz" \
+          && mv "$tmp" "$db"; \
+      fi ) 9>"$db.lock"; \
     mkdir -p /tmp/db /tmp/db-inst; \
     tar -xzf "$db" -C /tmp/db --strip-components=1; \
     /tmp/db/install -P /tmp/db-inst; \
@@ -375,24 +411,26 @@ RUN --mount=type=cache,id=lirio-src,target=/cache \
 
 # --- STAGE 5I-5: NVIDIA userspace (extraído em RAM tmpfs) ---
 FROM builder AS stage-nvidia
-ARG NVIDIA_VER=620.85.02
+ARG NVIDIA_VER
 COPY scripts/stage-nvidia.sh /usr/local/bin/stage-nvidia.sh
 RUN --mount=type=cache,id=lirio-src,target=/cache \
     --mount=type=tmpfs,target=/tmp \
     set -eu; \
     run="/cache/NVIDIA-Linux-x86_64-${NVIDIA_VER}.run"; \
-    if [ ! -s "$run" ]; then \
-        curl -fsSL --http1.1 --retry 5 --retry-delay 3 -o "$run.part" \
-            "https://us.download.nvidia.com/XFree86/Linux-x86_64/${NVIDIA_VER}/NVIDIA-Linux-x86_64-${NVIDIA_VER}.run" \
-        && mv "$run.part" "$run"; \
-    fi; \
+    ( flock 9; \
+      if [ ! -s "$run" ]; then \
+          tmp="$(mktemp "$run.part.XXXXXX")"; \
+          curl -fsSL --http1.1 --retry 5 --retry-delay 3 -o "$tmp" \
+              "https://us.download.nvidia.com/XFree86/Linux-x86_64/${NVIDIA_VER}/NVIDIA-Linux-x86_64-${NVIDIA_VER}.run" \
+          && mv "$tmp" "$run"; \
+      fi ) 9>"$run.lock"; \
     rm -rf /tmp/nv /nvidia; \
     sh "$run" --extract-only --target /tmp/nv >/dev/null; \
     bash /usr/local/bin/stage-nvidia.sh /tmp/nv /nvidia "${NVIDIA_VER}"; \
     rm -rf /tmp/nv
 
-# --- STAGE 5I-6: Raven-Bromélia guest Windows PE components (MinGW-w64 13+ em Fedora 43, camadas por componente) ---
-FROM fedora:43 AS stage-raven-guest
+# --- STAGE 5I-6: Raven-Bromélia guest Windows PE components (MinGW-w64 13+ em Fedora 43 pinada, camadas por componente) ---
+FROM fedora:43@sha256:f01112b9a1f1d0504ad962d9adfa401425033f8ab067e0a821904ebdde5b8ca5 AS stage-raven-guest
 RUN dnf install -y --setopt=install_weak_deps=False \
         gcc gcc-c++ clang bison patch python3 git curl tar xz unzip zstd \
         mingw64-gcc mingw64-gcc-c++ mingw32-gcc mingw32-gcc-c++ wine-devel \
@@ -590,16 +628,17 @@ COPY --from=stage-firmware /fw /sysroot/img/Libraries/firmware
 COPY --from=stage-assets /assets/Resources/ /sysroot/img/Resources/
 COPY --from=stage-assets /assets/Binaries/fastfetch /sysroot/img/Binaries/fastfetch
 
-# locales dos 22 idiomas do Cutefish (sem reinstalar apt-get locales)
+# locales dos 22 idiomas do Cutefish (sequencial para evitar corrida no locale-archive)
 RUN --mount=type=bind,from=stage-assets,source=/usr/share/i18n,target=/mnt/i18n \
-    mkdir -p /sysroot/img/lib/locale \
-    && ln -s . /sysroot/img/usr \
-    && for loc in en_US pt_BR es_ES fr_FR de_DE it_IT nl_NL pl_PL cs_CZ sv_SE tr_TR ru_RU uk_UA ar_EG ja_JP ko_KR zh_CN zh_TW zh_HK id_ID ms_MY vi_VN; do \
-         (I18NPATH=/mnt/i18n /sysroot/img/lib/ld-linux-x86-64.so.2 --library-path /sysroot/img/lib \
-           /sysroot/img/bin/localedef --prefix=/sysroot/img -i "$loc" -f UTF-8 "${loc}.UTF-8" || true) & \
-       done \
-    && wait \
-    && rm /sysroot/img/usr
+    set -eu; \
+    mkdir -p /sysroot/img/lib/locale; \
+    ln -s . /sysroot/img/usr; \
+    for loc in en_US pt_BR es_ES fr_FR de_DE it_IT nl_NL pl_PL cs_CZ sv_SE tr_TR ru_RU uk_UA ar_EG ja_JP ko_KR zh_CN zh_TW zh_HK id_ID ms_MY vi_VN; do \
+        I18NPATH=/mnt/i18n /sysroot/img/lib/ld-linux-x86-64.so.2 --library-path /sysroot/img/lib \
+            /sysroot/img/bin/localedef --quiet --prefix=/sysroot/img -i "$loc" -f UTF-8 "${loc}.UTF-8" || true; \
+    done; \
+    rm /sysroot/img/usr; \
+    test -s /sysroot/img/lib/locale/locale-archive
 
 # libgcc_s e libstdc++: necessários para binários C++ (ICU, HarfBuzz, Mesa, LLVM, Cutefish) e Rust (fish, zram-generator, NVK)
 RUN cp -L /usr/lib/x86_64-linux-gnu/libgcc_s.so.1 /sysroot/img/lib/libgcc_s.so.1 \
@@ -670,7 +709,7 @@ RUN --mount=type=cache,id=lirio-ccache,target=/root/.cache/ccache \
 RUN set -e; L=/sysroot/img/Libraries; miss=0; \
     for f in /sysroot/img/Binaries/* /sysroot/img/Libraries/iwd/* /sysroot/img/Libraries/bluetooth/* /sysroot/img/Libraries/udisks2/* /sysroot/img/Libraries/upowerd /sysroot/img/Libraries/power-profiles-daemon /sysroot/img/Libraries/libvulkan_*.so /sysroot/img/Libraries/xdg-desktop-portal* /sysroot/img/Libraries/flatpak-* /sysroot/img/Libraries/systemd/system-generators/* /sysroot/img/Libraries/systemd/systemd /sysroot/img/Libraries/systemd/libsystemd-shared-*.so /sysroot/img/Libraries/libsystemd.so.0; do \
         [ -f "$f" ] && [ ! -L "$f" ] || continue; \
-        head -c4 "$f" | grep -q ELF || continue; \
+        head -c4 "$f" | grep -qa ELF || continue; \
         out=$($L/ld-linux-x86-64.so.2 --library-path "$L:$L/systemd" --list "$f" 2>&1 || true); \
         if echo "$out" | grep -q "not found"; then echo "FALTANDO em $f:"; echo "$out" | grep "not found"; miss=1; fi; \
     done; \
@@ -699,21 +738,25 @@ COPY --from=stage-raven /raven/Binaries/ /sysroot/img/Binaries/
 COPY --from=stage-raven /raven/Libraries/ /sysroot/img/Libraries/
 
 # Scripts e defaults do Lírio (no final para rebuilds em segundos)
-COPY rootfs/bin/ /sysroot/img/Binaries/
+COPY rootfs/bin/ /tmp/lirio-bin/
 COPY rootfs/defaults/ /sysroot/img/Defaults/Config/
 COPY rootfs/plymouth/ /sysroot/img/Resources/plymouth/themes/
 RUN --mount=type=cache,id=lirio-src,target=/cache \
-    set -e; \
+    set -eu; \
     rt="/cache/appimage-type2-runtime-x86_64"; \
-    if [ ! -s "$rt" ]; then \
-        curl -fsSL --http1.1 --retry 5 --retry-delay 3 -o "$rt.part.$$" \
-            "https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64" \
-        && mv "$rt.part.$$" "$rt"; \
-    fi; \
+    ( flock 9; \
+      if [ ! -s "$rt" ] || ! head -c4 "$rt" | grep -qa ELF; then \
+          rm -f "$rt"; \
+          tmp="$(mktemp "$rt.part.XXXXXX")"; \
+          curl -fsSL --http1.1 --retry 5 --retry-delay 3 -o "$tmp" \
+              "https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64" \
+          && mv "$tmp" "$rt"; \
+      fi ) 9>"$rt.lock"; \
     install -Dm755 "$rt" /sysroot/img/Resources/lirio/appimage-runtime-x86_64
-ARG LIRIO_VERSION=0.9.5
-ARG NVIDIA_VER=620.85.02
-RUN chmod +x /sysroot/img/Binaries/lirio-update /sysroot/img/Binaries/lirio-automount /sysroot/img/Binaries/lirio-mem-tuning /sysroot/img/Binaries/lirio-mem-usage /sysroot/img/Binaries/lirio-plymouth-progress /sysroot/img/Binaries/lirio-user-avatars /sysroot/img/Binaries/lirio-user-defaults /sysroot/img/Binaries/lirio-pkg-count /sysroot/img/Binaries/lirio-theme-sync /sysroot/img/Binaries/lirio-nvidia-flatpak /sysroot/img/Binaries/lirio-nouveau-guard /sysroot/img/Binaries/xdg-open /sysroot/img/Binaries/xdg-mime /sysroot/img/Binaries/xdg-settings /sysroot/img/Binaries/raven-lirio-open \
+ARG LIRIO_VERSION
+RUN set -eu \
+    && install -m755 /tmp/lirio-bin/* /sysroot/img/Binaries/ \
+    && rm -rf /tmp/lirio-bin \
     && ls -1 /build/out/pkgs/*.tar.zst 2>/dev/null | xargs -r -n1 basename | sed 's/\.tar\.zst$//' | sort -u > /sysroot/img/Resources/lirio-packages.txt \
     && mkdir -p /sysroot/img/Defaults/Config/ssl/certs \
        /sysroot/img/Defaults/Config/systemd/system/multi-user.target.wants \
@@ -768,50 +811,15 @@ ARG EROFS_ZSTD_LEVEL=1
 RUN WORKERS=$(mkfs.erofs --help 2>&1 | grep -q -- '--workers' && echo "--workers=$(nproc)" || true) \
     && mkfs.erofs $WORKERS -zzstd,${EROFS_ZSTD_LEVEL} -C 65536 /system.erofs /sysroot/img
 
-# --- STAGE 6A-2: Initramfs final (BusyBox + Early Plymouth + microcode Intel/AMD) ---
+# --- STAGE 6A-2: Initramfs final (BusyBox + microcode Intel/AMD; Plymouth sobe com udev no systemd) ---
 FROM builder AS initramfs
 WORKDIR /initrd
 COPY --from=initramfs-ucode /ucode.cpio /ucode.cpio
 COPY --from=busybox /out ./
 COPY initramfs/init ./init
-RUN --mount=type=bind,from=system-erofs,source=/sysroot/img,target=/sysimg,ro \
-    set -eu; \
+RUN set -eu; \
     chmod +x ./init; \
-    mkdir -p proc sys dev run newroot mnt/persist_cfg \
-             lib usr/bin usr/sbin usr/share/plymouth/themes \
-             lib/plymouth/renderers etc/plymouth; \
-    ln -sfn lib lib64; \
-    ln -sfn ../lib usr/lib; \
-    ln -sfn ../lib usr/lib64; \
-    cp -a /sysimg/Binaries/plymouth bin/plymouth; \
-    cp -a /sysimg/Binaries/plymouthd sbin/plymouthd; \
-    ln -sfn /bin/plymouth usr/bin/plymouth; \
-    ln -sfn /sbin/plymouthd usr/sbin/plymouthd; \
-    for p in script.so details.so text.so; do \
-        [ -f "/sysimg/Libraries/plymouth/$p" ] && cp -a "/sysimg/Libraries/plymouth/$p" lib/plymouth/; \
-    done; \
-    for r in drm.so frame-buffer.so; do \
-        [ -f "/sysimg/Libraries/plymouth/renderers/$r" ] && cp -a "/sysimg/Libraries/plymouth/renderers/$r" lib/plymouth/renderers/; \
-    done; \
-    cp -a /sysimg/Resources/plymouth/plymouthd.defaults usr/share/plymouth/; \
-    cp -a /sysimg/Resources/plymouth/themes/default.plymouth usr/share/plymouth/themes/; \
-    cp -a /sysimg/Resources/plymouth/themes/lirio usr/share/plymouth/themes/; \
-    printf '[Daemon]\nTheme=lirio\nShowDelay=0\nDeviceTimeout=5\n' > etc/plymouth/plymouthd.conf; \
-    # Resolve todas as shared libs necessárias para plymouthd, plymouth e plugins
-    copy_deps() { \
-        /sysimg/Libraries/ld-linux-x86-64.so.2 --library-path /sysimg/Libraries --list "$1" 2>/dev/null \
-            | awk '/=> \// {print $3} /^\t\// {print $1}' \
-            | while read -r lib; do \
-                [ -e "$lib" ] || continue; \
-                base="$(basename "$lib")"; \
-                [ -e "lib/$base" ] && continue; \
-                cp -aL "$lib" "lib/$base"; \
-            done; \
-    }; \
-    cp -aL /sysimg/Libraries/ld-linux-x86-64.so.2 lib/ld-linux-x86-64.so.2; \
-    for bin in bin/plymouth sbin/plymouthd lib/plymouth/*.so lib/plymouth/renderers/*.so; do \
-        [ -f "$bin" ] && copy_deps "$bin"; \
-    done; \
+    mkdir -p proc sys dev run newroot mnt/persist_cfg; \
     find . -print0 | cpio --null -ov --format=newc | gzip -9 > /initramfs-main.cpio.gz; \
     cat /ucode.cpio /initramfs-main.cpio.gz > /initramfs.cpio.gz; \
     rm -f /ucode.cpio /initramfs-main.cpio.gz
@@ -849,7 +857,7 @@ RUN FLATPAK_SYSTEM_DIR=/flatpak-seed flatpak override --system \
 
 # --- STAGE 6C: AppImage Seed (Helium Browser pré-instalado para todos os usuários em /Apps/appimage) ---
 FROM builder AS appimage-seed
-ARG HELIUM_VER=0.23.4.1
+ARG HELIUM_VER
 RUN --mount=type=cache,id=lirio-apt-cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,id=lirio-apt-lists,target=/var/lib/apt/lists,sharing=locked \
     apt-get update && apt-get install -y --no-install-recommends \
@@ -859,20 +867,39 @@ RUN --mount=type=cache,id=lirio-apt-cache,target=/var/cache/apt,sharing=locked \
     libasound2t64 libxcomposite1 libxdamage1 libxrandr2 libxi6 libxinerama1 \
     libsqlite3-0 libglx0 libgbm1 \
     libpango-1.0-0 libcairo2 libcairo-gobject2 libepoxy0 libcloudproviders0
-RUN set -e \
+RUN --mount=type=cache,id=lirio-src,target=/cache \
+    --mount=type=tmpfs,target=/tmp \
+    set -eu \
     && mkdir -p /appimage-seed/apps /appimage-seed/meta \
                 /appimage-seed/deps/lib /appimage-seed/deps/cache /appimage-seed/deps/share/glib-2.0/schemas \
                 /appimage-seed/exports/share/applications \
                 /appimage-seed/exports/share/icons/hicolor/256x256/apps \
+                /appimage-seed/exports/share/icons/hicolor/scalable/apps \
     && HELIUM_URL="https://github.com/imputnet/helium-linux/releases/download/${HELIUM_VER}/helium-${HELIUM_VER}-x86_64.AppImage" \
-    && curl -fsSL --retry 3 -o /appimage-seed/apps/helium.AppImage "$HELIUM_URL" \
-    && chmod 0755 /appimage-seed/apps/helium.AppImage \
+    && hc="/cache/helium-${HELIUM_VER}-x86_64.AppImage" \
+    && ( flock 9; \
+         if [ ! -s "$hc" ] || ! head -c4 "$hc" | grep -qa ELF; then \
+             rm -f "$hc"; \
+             tmp="$(mktemp "$hc.part.XXXXXX")"; \
+             curl -fsSL --http1.1 --retry 5 --retry-delay 3 -o "$tmp" "$HELIUM_URL" \
+             && mv "$tmp" "$hc"; \
+         fi ) 9>"$hc.lock" \
+    && install -m755 "$hc" /appimage-seed/apps/helium.AppImage \
     && HELIUM_SIZE=$(stat -c%s /appimage-seed/apps/helium.AppImage) \
     && mkdir -p /tmp/helium-ext && cd /tmp/helium-ext \
+    && APPIMAGE_EXTRACT_AND_RUN=1 /appimage-seed/apps/helium.AppImage --appimage-extract '*.svg' >/dev/null 2>&1 || true \
+    && APPIMAGE_EXTRACT_AND_RUN=1 /appimage-seed/apps/helium.AppImage --appimage-extract 'usr/share/icons/hicolor/scalable/apps/*.svg' >/dev/null 2>&1 || true \
     && APPIMAGE_EXTRACT_AND_RUN=1 /appimage-seed/apps/helium.AppImage --appimage-extract '*.png' >/dev/null 2>&1 || true \
     && APPIMAGE_EXTRACT_AND_RUN=1 /appimage-seed/apps/helium.AppImage --appimage-extract 'usr/share/icons/hicolor/*/apps/*.png' >/dev/null 2>&1 || true \
-    && ICON_SRC=$(find /tmp/helium-ext/squashfs-root -type f -name '*.png' -printf '%s %p\n' 2>/dev/null | sort -rn | awk 'NR==1{print $2}') \
-    && if [ -n "$ICON_SRC" ]; then cp -L "$ICON_SRC" /appimage-seed/exports/share/icons/hicolor/256x256/apps/lirio-appimage-helium.png; fi \
+    && ICON_SVG=$(find /tmp/helium-ext/squashfs-root -type f -name '*.svg' 2>/dev/null | head -n 1 || true) \
+    && ICON_PNG=$(find /tmp/helium-ext/squashfs-root -type f -name '*.png' -printf '%s %p\n' 2>/dev/null | sort -rn | awk 'NR==1{print $2}' || true) \
+    && if [ -n "$ICON_SVG" ]; then \
+         cp -L "$ICON_SVG" /appimage-seed/exports/share/icons/hicolor/scalable/apps/lirio-appimage-helium.svg; \
+         HELIUM_ICON="/Apps/appimage/exports/share/icons/hicolor/scalable/apps/lirio-appimage-helium.svg"; \
+       else \
+         if [ -n "$ICON_PNG" ]; then cp -L "$ICON_PNG" /appimage-seed/exports/share/icons/hicolor/256x256/apps/lirio-appimage-helium.png; fi; \
+         HELIUM_ICON="/Apps/appimage/exports/share/icons/hicolor/256x256/apps/lirio-appimage-helium.png"; \
+       fi \
     && rm -rf /tmp/helium-ext \
     && for pkg in libgtk-3-0t64 libnss3 libnspr4 libcups2t64 libatk1.0-0t64 libatk-bridge2.0-0t64 \
                   libatspi2.0-0t64 libcairo2 libcairo-gobject2 libepoxy0 libcloudproviders0 \
@@ -888,18 +915,17 @@ RUN set -e \
        done \
     && cp -a /usr/share/glib-2.0/schemas/*.xml /appimage-seed/deps/share/glib-2.0/schemas/ 2>/dev/null || true \
     && glib-compile-schemas /appimage-seed/deps/share/glib-2.0/schemas/ 2>/dev/null || true \
-    && printf '[Desktop Entry]\nType=Application\nName=Helium\nGenericName=Web Browser\nGenericName[pt_BR]=Navegador da Internet\nComment=Access the Internet\nComment[pt_BR]=Acessar a internet\nExec=env LD_LIBRARY_PATH="/Apps/appimage/deps/lib" GSETTINGS_SCHEMA_DIR="/Apps/appimage/deps/share/glib-2.0/schemas" "/Apps/appimage/apps/helium.AppImage" %%U\nTryExec=/Apps/appimage/apps/helium.AppImage\nIcon=/Apps/appimage/exports/share/icons/hicolor/256x256/apps/lirio-appimage-helium.png\nStartupWMClass=helium\nStartupNotify=true\nTerminal=false\nCategories=Network;WebBrowser;\nMimeType=application/pdf;application/xhtml+xml;application/xml;image/gif;image/jpeg;image/png;image/webp;text/html;text/xml;x-scheme-handler/http;x-scheme-handler/https;\nActions=new-window;new-private-window;\nX-Lirio-AppImage=true\n\n[Desktop Action new-window]\nName=New Window\nName[pt_BR]=Nova janela\nExec=env LD_LIBRARY_PATH="/Apps/appimage/deps/lib" GSETTINGS_SCHEMA_DIR="/Apps/appimage/deps/share/glib-2.0/schemas" "/Apps/appimage/apps/helium.AppImage"\n\n[Desktop Action new-private-window]\nName=New Incognito Window\nName[pt_BR]=Nova janela anônima\nExec=env LD_LIBRARY_PATH="/Apps/appimage/deps/lib" GSETTINGS_SCHEMA_DIR="/Apps/appimage/deps/share/glib-2.0/schemas" "/Apps/appimage/apps/helium.AppImage" --incognito\n' \
-         > /appimage-seed/exports/share/applications/lirio-appimage-helium.desktop \
+    && printf '[Desktop Entry]\nType=Application\nName=Helium\nGenericName=Web Browser\nGenericName[pt_BR]=Navegador da Internet\nComment=Access the Internet\nComment[pt_BR]=Acessar a internet\nExec=env LD_LIBRARY_PATH="/Apps/appimage/deps/lib" GSETTINGS_SCHEMA_DIR="/Apps/appimage/deps/share/glib-2.0/schemas" "/Apps/appimage/apps/helium.AppImage" %%U\nTryExec=/Apps/appimage/apps/helium.AppImage\nIcon=%s\nStartupWMClass=helium\nStartupNotify=true\nTerminal=false\nCategories=Network;WebBrowser;\nMimeType=application/pdf;application/xhtml+xml;application/xml;image/gif;image/jpeg;image/png;image/webp;text/html;text/xml;x-scheme-handler/http;x-scheme-handler/https;\nActions=new-window;new-private-window;\nX-Lirio-AppImage=true\n\n[Desktop Action new-window]\nName=New Window\nName[pt_BR]=Nova janela\nExec=env LD_LIBRARY_PATH="/Apps/appimage/deps/lib" GSETTINGS_SCHEMA_DIR="/Apps/appimage/deps/share/glib-2.0/schemas" "/Apps/appimage/apps/helium.AppImage"\n\n[Desktop Action new-private-window]\nName=New Incognito Window\nName[pt_BR]=Nova janela anônima\nExec=env LD_LIBRARY_PATH="/Apps/appimage/deps/lib" GSETTINGS_SCHEMA_DIR="/Apps/appimage/deps/share/glib-2.0/schemas" "/Apps/appimage/apps/helium.AppImage" --incognito\n' \
+         "$HELIUM_ICON" > /appimage-seed/exports/share/applications/lirio-appimage-helium.desktop \
     && update-desktop-database /appimage-seed/exports/share/applications 2>/dev/null || true \
-    && printf 'id=appimage:helium\nslug=helium\nname=Helium\nsummary=Acessar a internet\nversion=%s\nexec_path=/Apps/appimage/apps/helium.AppImage\nicon_path=/Apps/appimage/exports/share/icons/hicolor/256x256/apps/lirio-appimage-helium.png\ndesktop_path=/Apps/appimage/exports/share/applications/lirio-appimage-helium.desktop\nupd_info=gh-releases-zsync|imputnet|helium-linux|latest|helium-*-x86_64.AppImage.zsync\nupdate_url=\nrelease_tag=%s\netag=\nlast_modified=\nsize_bytes=%s\nconverted_fuse3=0\nextract_and_run=0\n' \
-         "$HELIUM_VER" "$HELIUM_VER" "$HELIUM_SIZE" > /appimage-seed/meta/helium.conf \
+    && printf 'id=appimage:helium\nslug=helium\nname=Helium\nsummary=Acessar a internet\nversion=%s\nexec_path=/Apps/appimage/apps/helium.AppImage\nicon_path=%s\ndesktop_path=/Apps/appimage/exports/share/applications/lirio-appimage-helium.desktop\nupd_info=gh-releases-zsync|imputnet|helium-linux|latest|helium-*-x86_64.AppImage.zsync\nupdate_url=\nrelease_tag=%s\netag=\nlast_modified=\nsize_bytes=%s\nconverted_fuse3=0\nextract_and_run=0\n' \
+         "$HELIUM_VER" "$HELIUM_ICON" "$HELIUM_VER" "$HELIUM_SIZE" > /appimage-seed/meta/helium.conf \
     && WORKERS=$(mkfs.erofs --help 2>&1 | grep -q -- '--workers' && echo "--workers=$(nproc)" || true) \
     && mkfs.erofs $WORKERS -zlzma,6 -C 65536 /appimage-seed.erofs /appimage-seed
 
 # --- STAGE 7: Live ISO UEFI (Ventoy / Rufus / Etcher / VM, sem precisar de sudo) ---
 FROM builder AS live-iso
-ARG LIRIO_VERSION=0.9.5
-ARG NVIDIA_VER=620.85.02
+ARG LIRIO_VERSION
 RUN --mount=type=cache,id=lirio-apt-cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,id=lirio-apt-lists,target=/var/lib/apt/lists,sharing=locked \
     apt-get update && apt-get install -y --no-install-recommends \
@@ -913,7 +939,7 @@ COPY --from=appimage-seed /appimage-seed.erofs ./iso/appimage-seed.erofs
 RUN mkdir -p iso/EFI/BOOT iso/loader/entries \
     && cp /usr/lib/systemd/boot/efi/systemd-bootx64.efi iso/EFI/BOOT/BOOTX64.EFI \
     && printf 'default lirio-live.conf\ntimeout 3\nconsole-mode auto\n' > iso/loader/loader.conf \
-    && printf 'title   Lirio Linux %s (Live)\nlinux   /vmlinuz\ninitrd  /initramfs.img\noptions lirio.live=1 console=tty0 quiet loglevel=3 splash plymouth.use-simpledrm vt.global_cursor_default=0 nvidia-drm.modeset=1 nvidia-drm.fbdev=1 nouveau.atomic=1 nouveau.config=NvGspRm=1 selinux=0 systemd.gpt_auto=0\n' "$LIRIO_VERSION" > iso/loader/entries/lirio-live.conf \
+    && printf 'title   Lirio Linux %s (Live)\nlinux   /vmlinuz\ninitrd  /initramfs.img\noptions lirio.live=1 console=tty0 quiet loglevel=3 splash vt.global_cursor_default=0 nvidia-drm.modeset=1 nvidia-drm.fbdev=1 nouveau.atomic=1 nouveau.config=NvGspRm=1 selinux=0 systemd.gpt_auto=0\n' "$LIRIO_VERSION" > iso/loader/entries/lirio-live.conf \
     && printf 'title   Lirio Linux %s (Live - Safe/Software)\nlinux   /vmlinuz\ninitrd  /initramfs.img\noptions lirio.live=1 console=tty0 modprobe.blacklist=nouveau,nvidia,nvidia_drm,nvidia_modeset,nvidia_uvm selinux=0 systemd.gpt_auto=0\n' "$LIRIO_VERSION" > iso/loader/entries/lirio-live-safe.conf \
     && printf 'title   Lirio Linux %s (Live - Serial)\nlinux   /vmlinuz\ninitrd  /initramfs.img\noptions lirio.live=1 console=ttyS0 console=tty0 selinux=0 systemd.gpt_auto=0\n' "$LIRIO_VERSION" > iso/loader/entries/lirio-live-debug.conf \
     && dd if=/dev/zero of=iso/efiboot.img bs=1M count=48 \

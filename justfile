@@ -20,6 +20,9 @@ bump version:
 release version="":
     ./scripts/mkrelease.sh {{version}}
 
+apply: release
+    sudo lirio-update apply --from ./out/release --force
+
 clean:
     rm -rf out
 

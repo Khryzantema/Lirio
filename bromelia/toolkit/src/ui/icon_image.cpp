@@ -8,6 +8,7 @@
 
 #include "include/core/SkCanvas.h"
 #include "include/core/SkImage.h"
+#include "include/core/SkSamplingOptions.h"
 
 #include "ui/icon_loader.h"
 #include "ui/painter.h"
@@ -66,7 +67,14 @@ void IconImage::paint(Painter& painter)
     }
     const SkRect target = SkRect::MakeXYWH(SkScalar(origin.x * scale), SkScalar(origin.y * scale),
                                            SkScalar(width), SkScalar(height));
-    painter.canvas()->drawImageRect(image, target, SkSamplingOptions(SkFilterMode::kLinear), &paint);
+    const bool shrinking = width < image->width() || height < image->height();
+    sk_sp<SkImage> mipmapped = shrinking ? image->withDefaultMipmaps() : nullptr;
+    const SkSamplingOptions sampling = mipmapped
+            ? SkSamplingOptions(SkFilterMode::kLinear, SkMipmapMode::kLinear)
+            : (shrinking ? SkSamplingOptions(SkCubicResampler::Mitchell())
+                         : SkSamplingOptions(SkFilterMode::kLinear));
+    paint.setAntiAlias(true);
+    painter.canvas()->drawImageRect(mipmapped ? mipmapped : image, target, sampling, &paint);
 }
 
 } // namespace cutefish::ui

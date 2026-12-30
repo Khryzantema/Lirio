@@ -19,7 +19,7 @@ public:
 
     bool publish();
 
-    uint32_t version() const { return 1; }
+    uint32_t version() const { return 2; }
 
 private:
     using KdeGroups = std::map<std::string, cutefish::base::dbus::VariantMap>;
@@ -29,6 +29,7 @@ private:
     void setDarkMode(bool darkMode);
     void setAccentColor(int32_t accentIndex);
     void emitKdePaletteChanged();
+    void emitKconfigNotify(const KdeGroups &groups) const;
     void writeKdeGlobalsFiles() const;
     KdeGroups buildKdeGlobals() const;
     void refreshAppearance();
@@ -38,6 +39,7 @@ private:
     bool m_syncKdeGlobals = false;
     cutefish::base::dbus::Object m_object;
     cutefish::base::dbus::Object m_kglobal;
+    cutefish::base::dbus::Object m_kconfigNotify;
     cutefish::base::dbus::Proxy m_appearance;
     cutefish::base::dbus::Match m_darkModeChanged;
     cutefish::base::dbus::Match m_accentColorChanged;

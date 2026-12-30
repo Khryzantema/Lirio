@@ -1571,6 +1571,20 @@ ForegroundNormal=$win_fg
 ForegroundPositive=$positive_fg
 ForegroundVisited=$visited_fg
 
+[Colors:Header][Inactive]
+BackgroundAlternate=$win_alt
+BackgroundNormal=$win_bg
+DecorationFocus=$accent_rgb
+DecorationHover=$accent_rgb
+ForegroundActive=$accent_rgb
+ForegroundInactive=$inactive_fg
+ForegroundLink=$accent_rgb
+ForegroundNegative=$negative_fg
+ForegroundNeutral=$neutral_fg
+ForegroundNormal=$inactive_fg
+ForegroundPositive=$positive_fg
+ForegroundVisited=$visited_fg
+
 [Colors:Selection]
 BackgroundAlternate=$accent_rgb
 BackgroundNormal=$accent_rgb
@@ -2390,12 +2404,11 @@ EOF
 notify_kde_theme_change() {
     [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ] || return 0
     command -v dbus-send >/dev/null 2>&1 || return 0
-    # 0=PaletteChanged, 4=IconChanged, 1=FontChanged
-    # Do not send 2=StyleChanged on color toggles: KDE Plasma only sends
-    # PaletteChanged, and StyleChanged strips custom QProxyStyle wrappers
-    # (such as PrismLauncher's HintOverrideProxyStyle).
+    # 0=PaletteChanged, 4=IconChanged
+    # Do not send 1=FontChanged (removed in KF6 KHintsSettings, logs warning) or
+    # 2=StyleChanged (strips custom QProxyStyle wrappers such as PrismLauncher's).
     local code
-    for code in 0 4 1; do
+    for code in 0 4; do
         dbus-send --session --type=method_call \
             --dest=org.kde.KGlobalSettings /KGlobalSettings \
             org.kde.KGlobalSettings.triggerChange "int32:$code" "int32:0" >/dev/null 2>&1 \

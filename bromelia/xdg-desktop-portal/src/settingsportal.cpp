@@ -18,6 +18,7 @@
 #include <filesystem>
 #include <map>
 #include <sstream>
+#include <tuple>
 #include <vector>
 
 using namespace cutefish;
@@ -30,6 +31,7 @@ static const std::string AppearancePath = "/org/cutefish/Services/Appearance";
 static const std::string AppearanceInterface = "org.cutefish.Services.Appearance";
 static const std::string AppearanceNamespace = "org.freedesktop.appearance";
 static const std::string ColorSchemeKey = "color-scheme";
+static const std::string AccentColorKey = "accent-color";
 static const std::string GnomeInterfaceNamespace = "org.gnome.desktop.interface";
 static const std::string GnomeWmNamespace = "org.gnome.desktop.wm.preferences";
 static const std::string ButtonLayoutKey = "button-layout";
@@ -43,6 +45,20 @@ static const std::string KdeGeneralNamespace = "org.kde.kdeglobals.General";
 static const std::string KdeIconsNamespace = "org.kde.kdeglobals.Icons";
 static const std::string KdeColorSchemeKey = "ColorScheme";
 static const std::string KdeIconThemeKey = "Theme";
+
+static std::tuple<double, double, double> accentColorTuple(int32_t index)
+{
+    switch (index) {
+    case 1: return {255.0 / 255.0, 92.0 / 255.0, 109.0 / 255.0};
+    case 2: return {53.0 / 255.0, 191.0 / 255.0, 86.0 / 255.0};
+    case 3: return {130.0 / 255.0, 102.0 / 255.0, 255.0 / 255.0};
+    case 4: return {202.0 / 255.0, 100.0 / 255.0, 172.0 / 255.0};
+    case 5: return {254.0 / 255.0, 160.0 / 255.0, 66.0 / 255.0};
+    case 6: return {79.0 / 255.0, 89.0 / 255.0, 107.0 / 255.0};
+    case 7: return {142.0 / 255.0, 142.0 / 255.0, 147.0 / 255.0};
+    default: return {26.0 / 255.0, 118.0 / 255.0, 255.0 / 255.0};
+    }
+}
 
 static std::string accentRgbForIndex(int32_t index)
 {
@@ -79,6 +95,7 @@ SettingsPortal::SettingsPortal(base::dbus::Connection *bus, const std::string &s
     , m_syncKdeGlobals(syncKdeGlobals)
     , m_object(bus, "/org/freedesktop/portal/desktop", "org.freedesktop.impl.portal.Settings")
     , m_kglobal(bus, "/KGlobalSettings", "org.kde.KGlobalSettings")
+    , m_kconfigNotify(bus, "/kdeglobals", "org.kde.kconfig.notify")
     , m_appearance(bus, AppearanceService, AppearancePath, AppearanceInterface)
 {
     {
@@ -94,6 +111,7 @@ SettingsPortal::SettingsPortal(base::dbus::Connection *bus, const std::string &s
     m_object.addSignal("SettingChanged", "ssv", {"nameSpace", "key", "value"});
 
     m_kglobal.addSignal("notifyChange", "ii", {"changeType", "arg"});
+    m_kconfigNotify.addSignal("ConfigChanged", "a{saay}", {"changes"});
     m_kglobal.addMethod("triggerChange", "ii", "", [this](MethodCall &call) {
         int32_t changeType = 0;
         int32_t arg = 0;
@@ -126,9 +144,12 @@ bool SettingsPortal::publish()
     if (!m_object.publish())
         return false;
     writeKdeGlobalsFiles();
-    // Own org.kde.KGlobalSettings so host Qt/KDE apps receive notifyChange signals.
+    // Own org.kde.KGlobalSettings and org.kde.kconfig.notify so sandboxed
+    // Flatpak and host Qt/KDE6/Breeze apps receive live palette & KConfigWatcher signals.
     if (m_kglobal.publish())
         (void)m_bus->requestName("org.kde.KGlobalSettings");
+    if (m_kconfigNotify.publish())
+        (void)m_bus->requestName("org.kde.kconfig.notify");
     return true;
 }
 
@@ -269,8 +290,12 @@ void SettingsPortal::readAll(MethodCall &call) const
 
     const bool dark = (m_colorScheme == 1u);
     std::map<std::string, VariantMap> result;
-    if (matchesAny(AppearanceNamespace, namespaces))
-        result[AppearanceNamespace] = {{ColorSchemeKey, Variant(m_colorScheme)}};
+    if (matchesAny(AppearanceNamespace, namespaces)) {
+        result[AppearanceNamespace] = {
+            {ColorSchemeKey, Variant(m_colorScheme)},
+            {AccentColorKey, Variant(accentColorTuple(m_accentColor))},
+        };
+    }
     if (matchesAny(GnomeWmNamespace, namespaces))
         result[GnomeWmNamespace] = {{ButtonLayoutKey, Variant(std::string("close,minimize,maximize:"))}};
     if (matchesAny(GnomeInterfaceNamespace, namespaces)) {
@@ -300,6 +325,10 @@ void SettingsPortal::read(MethodCall &call) const
     const bool dark = (m_colorScheme == 1u);
     if (nameSpace == AppearanceNamespace && key == ColorSchemeKey) {
         call.reply(Variant(m_colorScheme));
+        return;
+    }
+    if (nameSpace == AppearanceNamespace && key == AccentColorKey) {
+        call.reply(Variant(accentColorTuple(m_accentColor)));
         return;
     }
     if (nameSpace == GnomeWmNamespace && key == ButtonLayoutKey) {
@@ -404,6 +433,13 @@ void SettingsPortal::writeKdeGlobalsFiles() const
         return;
 
     static const std::string kPrefix = "org.kde.kdeglobals.";
+    const bool dark = (m_colorScheme == 1u);
+    const std::string accent = accentRgbForIndex(m_accentColor);
+    const std::string winBg = dark ? "28,28,29" : "245,246,250";
+    const std::string winAlt = dark ? "44,44,45" : "232,235,239";
+    const std::string inactiveFg = dark ? "136,136,136" : "100,100,110";
+    const std::string visitedFg = dark ? "155,89,182" : "127,140,141";
+
     std::ostringstream out;
     bool first = true;
     for (const auto &[group, entries] : buildKdeGlobals()) {
@@ -417,6 +453,23 @@ void SettingsPortal::writeKdeGlobalsFiles() const
         for (const auto &[key, value] : entries) {
             if (value.signature() == "s")
                 out << key << '=' << value.value<std::string>() << '\n';
+        }
+        // Write [Colors:Header][Inactive] only to kdeglobals on disk (not as a
+        // flat portal namespace, since KHintsSettings escapes "][" in KConfigGroup).
+        if (section == "Colors:Header") {
+            out << "\n[Colors:Header][Inactive]\n"
+                << "BackgroundAlternate=" << winAlt << '\n'
+                << "BackgroundNormal=" << winBg << '\n'
+                << "DecorationFocus=" << accent << '\n'
+                << "DecorationHover=" << accent << '\n'
+                << "ForegroundActive=" << accent << '\n'
+                << "ForegroundInactive=" << inactiveFg << '\n'
+                << "ForegroundLink=" << accent << '\n'
+                << "ForegroundNegative=255,69,58\n"
+                << "ForegroundNeutral=254,160,66\n"
+                << "ForegroundNormal=" << inactiveFg << '\n'
+                << "ForegroundPositive=53,191,86\n"
+                << "ForegroundVisited=" << visitedFg << '\n';
         }
     }
     const std::string content = out.str();
@@ -436,25 +489,78 @@ void SettingsPortal::writeKdeGlobalsFiles() const
         writeFileInPlace(path, content);
 }
 
+void SettingsPortal::emitKconfigNotify(const KdeGroups &groups) const
+{
+    if (!m_bus || !m_bus->bus())
+        return;
+
+    sd_bus_message *sig = nullptr;
+    if (sd_bus_message_new_signal(m_bus->bus(), &sig, "/kdeglobals", "org.kde.kconfig.notify", "ConfigChanged") < 0
+        || !sig)
+        return;
+
+    auto appendGroup = [&](const std::string &notifyGroup, const VariantMap &entries) -> bool {
+        if (sd_bus_message_open_container(sig, 'e', "saay") < 0
+            || sd_bus_message_append(sig, "s", notifyGroup.c_str()) < 0
+            || sd_bus_message_open_container(sig, 'a', "ay") < 0)
+            return false;
+        for (const auto &[key, value] : entries) {
+            (void)value;
+            if (sd_bus_message_append_array(sig, 'y', key.data(), key.size()) < 0)
+                return false;
+        }
+        return sd_bus_message_close_container(sig) >= 0 && sd_bus_message_close_container(sig) >= 0;
+    };
+
+    static const std::string kPrefix = "org.kde.kdeglobals.";
+    bool ok = (sd_bus_message_open_container(sig, 'a', "{saay}") >= 0);
+    for (const auto &[group, entries] : groups) {
+        if (!ok)
+            break;
+        const std::string section = base::strings::startsWith(group, kPrefix)
+                ? group.substr(kPrefix.size())
+                : group;
+        ok = appendGroup(section, entries);
+        if (ok && section == "Colors:Header")
+            ok = appendGroup(std::string("Colors:Header\x1dInactive"), entries);
+    }
+    if (ok && sd_bus_message_close_container(sig) >= 0)
+        (void)sd_bus_send(m_bus->bus(), sig, nullptr);
+    sd_bus_message_unref(sig);
+}
+
 void SettingsPortal::emitKdePaletteChanged()
 {
-    // Update kdeglobals in-place BEFORE emitting SettingChanged / notifyChange:
+    // Update kdeglobals in-place BEFORE emitting SettingChanged / ConfigChanged / notifyChange:
     // KHintsSettings::slotNotifyChange() calls mKdeGlobals->reparseConfiguration()
     // immediately on SettingChanged, and Breeze::ToolsAreaManager + Breeze::Helper
-    // read [Colors:Header] and [WM] from kdeglobals on ApplicationPaletteChange.
+    // reload KColorScheme via KConfigWatcher on /kdeglobals ConfigChanged.
     writeKdeGlobalsFiles();
 
+    const KdeGroups groups = buildKdeGlobals();
     const bool dark = (m_colorScheme == 1u);
     const std::string schemeName = dark ? "LirioDark" : "LirioLight";
     const std::string iconTheme = "Cutefish";
 
+    // Notify Qt 6.6+ portal accent-color consumers (org.freedesktop.appearance v2).
+    m_object.emitSignal("SettingChanged", AppearanceNamespace, AccentColorKey,
+                        Variant(accentColorTuple(m_accentColor)));
+
     // Emit Icons/Theme before General/ColorScheme so KHintsSettings updates
-    // SystemIconThemeName before slotNotifyChange(PaletteChanged) calls
-    // QWindowSystemInterface::handleThemeChange().
+    // SystemIconThemeName and then re-reads all org.kde.kdeglobals.* groups via
+    // ReadAll() inside slotPortalSettingChanged() before triggering PaletteChanged.
     m_object.emitSignal("SettingChanged", KdeIconsNamespace, KdeIconThemeKey, Variant(iconTheme));
     m_object.emitSignal("SettingChanged", KdeGeneralNamespace, KdeColorSchemeKey, Variant(schemeName));
+
+    // Notify KF6 KConfigWatcher consumers (Breeze 6, KColorScheme, Kirigami) live.
+    emitKconfigNotify(groups);
+
+    // Notify Qt5/KF5 + Breeze::Style (0=PaletteChanged, 4=IconChanged) and trigger
+    // Breeze::Style::configurationChanged() directly to refresh cached brushes/icons.
     m_kglobal.emitSignal("notifyChange", int32_t(0), int32_t(0));
     m_kglobal.emitSignal("notifyChange", int32_t(4), int32_t(0));
+    if (m_bus)
+        (void)m_bus->emitSignal("/BreezeStyle", "org.kde.Breeze.Style", "reparseConfiguration");
 }
 
 void SettingsPortal::setDarkMode(bool darkMode)

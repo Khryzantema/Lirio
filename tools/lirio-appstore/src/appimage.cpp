@@ -703,10 +703,29 @@ ExtractedInfo extractFromAppImage(const std::string& appImagePath, bool useExtra
         return false;
     };
 
-    // Resolve .DirIcon, following chained symlinks inside squashfs-root.
-    checkIconCandidate(resolveSymlinkInSquashfs(sqRoot / ".DirIcon"));
+    // Prefer vector SVG icons first so icons stay razor-sharp at every size,
+    // falling back to high-res PNGs and .DirIcon only when no SVG is bundled.
+    if (!info.desktop.icon.empty()) {
+        std::string ic = info.desktop.icon;
+        if (ic.size() > 4) {
+            const std::string tail = util::lower(ic.substr(ic.size() - 4));
+            if (tail == ".png" || tail == ".svg")
+                ic.resize(ic.size() - 4);
+        }
+        for (const std::string& pat : {
+                 "usr/share/icons/hicolor/scalable/apps/" + ic + ".svg",
+                 ic + ".svg",
+                 "usr/share/pixmaps/" + ic + ".svg",
+             }) {
+            if (pat.empty() || pat.front() == '/')
+                continue;
+            runCommandCapture({appImagePath, "--appimage-extract", pat}, out, dir, useExtractAndRun);
+            if (checkIconCandidate(resolveSymlinkInSquashfs(sqRoot / pat)))
+                break;
+        }
+    }
 
-    // If still no icon and desktop has Icon=..., try common hicolor/pixmaps paths.
+    // Next try high-res PNGs (512 -> 256), then .DirIcon, then smaller PNGs.
     if (info.iconFile.empty() && !info.desktop.icon.empty()) {
         std::string ic = info.desktop.icon;
         if (ic.size() > 4) {
@@ -715,19 +734,38 @@ ExtractedInfo extractFromAppImage(const std::string& appImagePath, bool useExtra
                 ic.resize(ic.size() - 4);
         }
         for (const std::string& pat : {
-                 info.desktop.icon,
-                 ic + ".png",
-                 ic + ".svg",
                  "usr/share/icons/hicolor/512x512/apps/" + ic + ".png",
                  "usr/share/icons/hicolor/256x256/apps/" + ic + ".png",
+                 info.desktop.icon,
+                 ic + ".png",
+             }) {
+            if (pat.empty() || pat.front() == '/')
+                continue;
+            runCommandCapture({appImagePath, "--appimage-extract", pat}, out, dir, useExtractAndRun);
+            if (checkIconCandidate(resolveSymlinkInSquashfs(sqRoot / pat)))
+                break;
+        }
+    }
+
+    // Resolve .DirIcon, following chained symlinks inside squashfs-root.
+    if (info.iconFile.empty())
+        checkIconCandidate(resolveSymlinkInSquashfs(sqRoot / ".DirIcon"));
+
+    // Remaining PNG sizes as fallback.
+    if (info.iconFile.empty() && !info.desktop.icon.empty()) {
+        std::string ic = info.desktop.icon;
+        if (ic.size() > 4) {
+            const std::string tail = util::lower(ic.substr(ic.size() - 4));
+            if (tail == ".png" || tail == ".svg")
+                ic.resize(ic.size() - 4);
+        }
+        for (const std::string& pat : {
                  "usr/share/icons/hicolor/192x192/apps/" + ic + ".png",
                  "usr/share/icons/hicolor/128x128/apps/" + ic + ".png",
-                 "usr/share/icons/hicolor/scalable/apps/" + ic + ".svg",
                  "usr/share/icons/hicolor/96x96/apps/" + ic + ".png",
                  "usr/share/icons/hicolor/64x64/apps/" + ic + ".png",
                  "usr/share/icons/hicolor/48x48/apps/" + ic + ".png",
                  "usr/share/pixmaps/" + ic + ".png",
-                 "usr/share/pixmaps/" + ic + ".svg",
              }) {
             if (pat.empty() || pat.front() == '/')
                 continue;

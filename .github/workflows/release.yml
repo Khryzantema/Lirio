@@ -104,6 +104,7 @@ jobs:
           target: export
           build-args: |
             LIRIO_VERSION=${{ steps.meta.outputs.version }}
+            EROFS_ZSTD_LEVEL=15
           outputs: type=local,dest=./out
           cache-from: type=registry,ref=ghcr.io/${{ steps.meta.outputs.owner_lc }}/lirio-buildcache:main
           cache-to: type=registry,ref=ghcr.io/${{ steps.meta.outputs.owner_lc }}/lirio-buildcache:main,mode=max
@@ -116,13 +117,17 @@ jobs:
           target: export-iso
           build-args: |
             LIRIO_VERSION=${{ steps.meta.outputs.version }}
+            EROFS_ZSTD_LEVEL=15
           outputs: type=local,dest=./out
           cache-from: |
             type=registry,ref=ghcr.io/${{ steps.meta.outputs.owner_lc }}/lirio-buildcache:main
             type=registry,ref=ghcr.io/${{ steps.meta.outputs.owner_lc }}/lirio-buildcache:iso
           cache-to: type=registry,ref=ghcr.io/${{ steps.meta.outputs.owner_lc }}/lirio-buildcache:iso,mode=max
 
-      - name: Package release manifest (SHA-256)
+      - name: Package & sign release manifest (SHA-256 + Ed25519)
+        env:
+          LIRIO_SIGNING_KEY: ${{ secrets.LIRIO_SIGNING_KEY }}
+          LIRIO_REQUIRE_SIG: "1"
         run: |
           ./scripts/mkrelease.sh "${{ steps.meta.outputs.version }}"
           ls -lh out/release/ out/lirio-live.iso
@@ -137,6 +142,7 @@ jobs:
           generate_release_notes: true
           files: |
             out/release/manifest.env
+            out/release/manifest.env.sig
             out/release/system.erofs
             out/release/bzImage
             out/release/initramfs.cpio.gz
