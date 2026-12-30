@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Khryzantema/Lirio/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/Khryzantema/Lirio?label=release"></a>
+  <a href="https://github.com/Khryzantema/Lirio/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/Khryzantema/Lirio?label=release&sort=semver"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
   <img alt="x86_64 UEFI" src="https://img.shields.io/badge/arch-x86__64%20UEFI-informational">
 </p>
