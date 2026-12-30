@@ -1,5 +1,5 @@
 # --- STAGE 1: Ambiente base de compilação (base Debian pinada + ccache 12G + apt cache) ---
-ARG LIRIO_VERSION=0.9.6
+ARG LIRIO_VERSION=1.0.0
 ARG NVIDIA_VER=620.85.02
 ARG HELIUM_VER=0.23.4.1
 ARG FIRMWARE_VER=20261124
