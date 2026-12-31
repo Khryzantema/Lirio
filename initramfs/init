@@ -8,6 +8,11 @@ mkdir -p /dev/pts /run
 mount -t devpts devpts /dev/pts 2>/dev/null || true
 mount -t tmpfs -o mode=0755,nosuid,nodev tmpfs /run
 
+# Inicia o splash nativo (lirio-splash) imediatamente no simpledrm/fb0
+if [ -x /bin/lirio-splash ]; then
+    /bin/lirio-splash --daemon --mode=boot 2>/dev/null || true
+fi
+
 # Procura o dispositivo (/dev/vda2, /dev/nvme0n1p2, etc.) pelo nome GPT (PARTNAME)
 find_part() {
     local target="$1"
@@ -38,6 +43,7 @@ done
 set +f
 
 emergency_shell() {
+    /bin/lirio-splash quit 2>/dev/null || true
     exec /bin/sh
 }
 
@@ -184,5 +190,15 @@ ln -s Temp tmp
 mkdir -p run
 printf "bin\nsbin\nlib\nlib64\nusr\netc\nvar\ntmp\nrun\nproc\nsys\ndev\n" > .hidden
 
-# 6. Entrega o controle definitivo (PID 1) para o systemd (que sobe udev + Plymouth gráfico)
+# Move /proc, /sys, /run e /dev (por último, preservando /dev/null até o fim) para o novo root
+# e migra o lirio-splash via chroot para que /dev/dri e /run/lirio-splash.sock sobrevivam ao switch_root
+mount --move /proc /newroot/proc 2>/dev/null || true
+mount --move /sys /newroot/sys 2>/dev/null || true
+mount --move /run /newroot/run 2>/dev/null || true
+mount --move /dev /newroot/dev 2>/dev/null || true
+if [ -x /bin/lirio-splash ]; then
+    /bin/lirio-splash --sock=/newroot/run/lirio-splash.sock newroot /newroot 2>/newroot/dev/null || true
+fi
+
+# 6. Entrega o controle definitivo (PID 1) para o systemd
 exec switch_root /newroot /System/lib/systemd/systemd

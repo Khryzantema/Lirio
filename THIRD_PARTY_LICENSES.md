@@ -2,7 +2,7 @@
 
 ## Original Lírio Linux Code
 
-All original Lírio Linux code and tooling in this repository — including build scripts (`scripts/`, `packages/`, `Containerfile.in`, `justfile`), `initramfs/`, `rootfs/`, `tools/lirio-install/`, `tools/lirio-install-gui/`, and `tools/lirio-appstore/` — is licensed under the **MIT License** (see [LICENSE](LICENSE)), wherever applicable.
+All original Lírio Linux code and tooling in this repository — including build scripts (`scripts/`, `packages/`, `Containerfile.in`, `justfile`), `initramfs/`, `rootfs/`, `tools/lirio-install/`, `tools/lirio-install-gui/`, `tools/lirio-appstore/`, `tools/lirio-splash/`, `tools/lirio-hwinfo/`, and `tools/scx-lirio/` — is licensed under the **MIT License** (see [LICENSE](LICENSE)), wherever applicable.
 
 ## Vendored Forks & Kernel Patches
 
@@ -17,7 +17,7 @@ Components derived from upstream open-source projects retain their original lice
 Binary system images (`system.erofs`) and Live ISOs (`lirio-live.iso`) assemble open-source and redistributable upstream packages under their respective licenses, including:
 
 - **Core system & userspace:** glibc, systemd, util-linux, coreutils, PipeWire, WirePlumber, Wayland, XWayland, Mesa, Flatpak, Docker Engine, and others under GPL, LGPL, MIT, BSD, and Apache-2.0 licenses.
-- **GPU & hardware support:** `nvidia-open` kernel modules (dual MIT/GPL-2.0) and redistributable firmware from `linux-firmware`, `intel-ucode`, `amd-ucode`, and `sof-bin`.
+- **GPU & hardware support:** `nvidia-open` kernel modules with the `kakra/ogkm-experimental` / `gulafaran/open-gpu-kernel-modules` patch series (dual MIT/GPL-2.0), plus redistributable firmware from `linux-firmware`, `intel-ucode`, `amd-ucode`, and `sof-bin`.
 - **Fonts:** Redistributable open-license font families only (SIL OFL, Apache-2.0, MIT, Bitstream Vera), including Inter, Noto, DejaVu, Liberation 2, Carlito, Caladea, JetBrains Mono, Fira Code, Roboto, Open Sans, Cantarell, Droid Fallback, NanumGothic, Symbola, and Nerd Fonts Symbols Only.
 
 ## Source Availability

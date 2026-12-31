@@ -1,0 +1,14 @@
+[Unit]
+Description=Lírio Linux Shutdown Splash
+DefaultDependencies=no
+ConditionKernelCommandLine=!nosplash
+ConditionKernelCommandLine=!lirio.splash=0
+ConditionKernelCommandLine=!plymouth.enable=0
+ConditionVirtualization=!container
+After=cutefish-dm.service getty@tty1.service
+Before=systemd-poweroff.service final.target
+
+[Service]
+Type=oneshot
+ExecStart=/System/Binaries/lirio-splash --daemon --mode=shutdown
+TimeoutSec=5

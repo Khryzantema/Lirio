@@ -58,6 +58,7 @@ private:
     bool m_hasCursor2 = true;
     bool m_cursorWaitsForFlips = false;
     bool m_flipTimesMarkRefresh = false;
+    bool m_invertExportedScanout = false;
 };
 
 } // namespace cutefish::backend

@@ -49,7 +49,7 @@ public:
         m_style = shell.intValue("Dock/Style", 1) == 1 ? 1 : 0;
         m_minimizedArea = shell.boolValue("Dock/MinimizedArea", true);
         m_minimizeEffect = shell.intValue("Dock/MinimizeEffect", 0) == 1 ? 1 : 0;
-        m_magnifiedIconSize = int(shell.intValue("Dock/MagnifiedIconSize", 80));
+        m_magnifiedIconSize = int(shell.intValue("Dock/MagnifiedIconSize", 92));
     }
 
     int iconSize() const { return m_iconSize; }
@@ -131,7 +131,7 @@ private:
     int m_style = 1;
     bool m_minimizedArea = true;
     int m_minimizeEffect = 0;
-    int m_magnifiedIconSize = 80;
+    int m_magnifiedIconSize = 92;
 };
 
 // Rows below the sliders, near their height so the card keeps one rhythm.

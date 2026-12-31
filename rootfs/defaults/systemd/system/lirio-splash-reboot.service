@@ -1,0 +1,14 @@
+[Unit]
+Description=Lírio Linux Reboot Splash
+DefaultDependencies=no
+ConditionKernelCommandLine=!nosplash
+ConditionKernelCommandLine=!lirio.splash=0
+ConditionKernelCommandLine=!plymouth.enable=0
+ConditionVirtualization=!container
+After=cutefish-dm.service getty@tty1.service
+Before=systemd-reboot.service final.target
+
+[Service]
+Type=oneshot
+ExecStart=/System/Binaries/lirio-splash --daemon --mode=reboot
+TimeoutSec=5

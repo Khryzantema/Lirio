@@ -123,6 +123,10 @@ void DockWindow::iconClicked(DockIcon *icon, int button)
                                           base::PointF(slot.x + rect.x + rect.width / 2,
                                                        slot.y + rect.y + rect.height / 2),
                                           farSide(icon));
+                    if (!m_windowPreview->isShown()) {
+                        m_magnifier.setHeld(false);
+                        resumeMagnification(true);
+                    }
                 }
             } else {
                 if (m_windowPreview)
@@ -629,6 +633,11 @@ void DockWindow::dropLeave()
         updateDropGap();
     }
     m_drop.offer = nullptr;
+    const input::DragController *drag = m_shell->seat()->drag();
+    if (!m_drag && (!drag || !drag->busy())) {
+        m_magnifier.setSuppressed(false);
+        resumeMagnification(false);
+    }
 }
 
 uint32_t DockWindow::dropAt(const ui::PointF &position)

@@ -48,6 +48,9 @@ DrmDevice::DrmDevice(int fd, gbm_device *gbm)
                                     version->name ? size_t(std::max(version->name_len, 0)) : 0);
         m_cursorWaitsForFlips = name == "nvidia-drm";
         m_flipTimesMarkRefresh = name == "nvidia-drm";
+        // virglrenderer stores both 2D dumb buffers and 3D GBM scanouts with
+        // bottom-left GL origin, so imported CRTC framebuffers sample Y-inverted.
+        m_invertExportedScanout = name == "virtio_gpu";
         drmFreeVersion(version);
     }
 }
@@ -107,6 +110,7 @@ bool DrmDevice::exportCrtcFramebuffer(uint32_t crtcId, render::DmaBufAttributes*
     attributes->format = framebuffer->pixel_format;
     attributes->modifier = framebuffer->flags & DRM_MODE_FB_MODIFIERS ? framebuffer->modifier
                                                                        : DRM_FORMAT_MOD_INVALID;
+    attributes->yInvert = m_invertExportedScanout;
     attributes->planes.clear();
     bool exported = framebuffer->handles[0] != 0;
     for (size_t i = 0; exported && i < render::kMaxDmaBufPlanes && framebuffer->handles[i]; ++i) {

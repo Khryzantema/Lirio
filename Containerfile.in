@@ -1,5 +1,5 @@
 # --- STAGE 1: Ambiente base de compilação (base Debian pinada + ccache 12G + apt cache) ---
-ARG LIRIO_VERSION=1.0.0
+ARG LIRIO_VERSION=1.0.1
 ARG NVIDIA_VER=620.85.02
 ARG HELIUM_VER=0.23.4.1
 ARG FIRMWARE_VER=20261124
@@ -37,6 +37,7 @@ COPY scripts/lirio-pkg.sh ./scripts/
 FROM builder AS kernel
 ARG KERNEL_VER=7.3.7
 ARG NVIDIA_VER
+ARG OGKM_COMMIT=c507de9952313bd4a9220337251f4d6b431beb0b
 WORKDIR /build
 COPY kernel/distro.fragment .
 COPY kernel/apply-lirio-hide.pl .
@@ -85,8 +86,26 @@ RUN --mount=type=cache,id=lirio-ccache,target=/root/.cache/ccache \
           && mv "$tmp" "$nv"; \
       fi ) 9>"$nv.lock"; \
     KVER=$(basename /kmods/lib/modules/*); \
-    mkdir -p /tmp/nvidia-open "/kmods/lib/modules/${KVER}/extra/nvidia"; \
+    mkdir -p /tmp/nvidia-open /tmp/ogkm "/kmods/lib/modules/${KVER}/extra/nvidia"; \
     tar -xzf "$nv" -C /tmp/nvidia-open --strip-components=1; \
+    ogkm="/cache/ogkm-experimental-${OGKM_COMMIT}.tar.gz"; \
+    ( flock 9; \
+      if [ ! -s "$ogkm" ]; then \
+          tmp="$(mktemp "$ogkm.part.XXXXXX")"; \
+          curl -fsSL --http1.1 --retry 5 --retry-delay 3 -o "$tmp" \
+              "https://github.com/kakra/ogkm-experimental/archive/${OGKM_COMMIT}.tar.gz" \
+          && mv "$tmp" "$ogkm"; \
+      fi ) 9>"$ogkm.lock"; \
+    tar -xzf "$ogkm" -C /tmp/ogkm --strip-components=1 --wildcards "*/patches/${NVIDIA_VER}"; \
+    pcount=0; \
+    while IFS= read -r pfile; do \
+        [ -n "$pfile" ] || continue; \
+        case "$pfile" in \#*) continue ;; esac; \
+        patch -p1 -s -d /tmp/nvidia-open < "/tmp/ogkm/patches/${NVIDIA_VER}/${pfile}"; \
+        pcount=$((pcount + 1)); \
+    done < "/tmp/ogkm/patches/${NVIDIA_VER}/series"; \
+    echo ">>> ogkm-experimental (${OGKM_COMMIT}): ${pcount} patches aplicados em nvidia-open ${NVIDIA_VER}"; \
+    rm -rf /tmp/ogkm; \
     make -C /tmp/nvidia-open -j"$(nproc)" modules SYSSRC=/tmp/linux SYSOUT=/tmp/linux IGNORE_CC_MISMATCH=1 CC=/usr/bin/gcc; \
     for ko in /tmp/nvidia-open/kernel-open/*.ko; do \
         strip --strip-debug "$ko" && install -m644 "$ko" "/kmods/lib/modules/${KVER}/extra/nvidia/"; \
@@ -365,6 +384,16 @@ RUN set -eu; mkdir -p /scx; \
     done; \
     gcc -O2 -Wall /src/lirio-hwinfo/lirio-hwinfo.c -o /scx/lirio-hwinfo; \
     strip --strip-unneeded /scx/lirio-hwinfo
+
+# --- STAGE 5I-3C: Splash nativo de boot/shutdown (lirio-splash estático em C, DRM/KMS + fbdev) ---
+FROM builder AS stage-lirio-splash
+COPY tools/lirio-splash/ /src/lirio-splash/
+RUN set -eu; mkdir -p /out; \
+    cd /src/lirio-splash; \
+    python3 gen-logo.py logo.png logo_data.h; \
+    gcc -O2 -Wall -Wextra -Werror -std=gnu11 -static -march=x86-64-v2 \
+        lirio-splash.c -o /out/lirio-splash -lm; \
+    strip --strip-unneeded /out/lirio-splash
 
 # --- STAGE 5I-4: Docker Engine + Buildx + Distrobox (extraído em RAM tmpfs) ---
 FROM builder AS stage-docker
@@ -737,10 +766,10 @@ RUN chmod 4755 /sysroot/img/Binaries/nvidia-modprobe
 COPY --from=stage-raven /raven/Binaries/ /sysroot/img/Binaries/
 COPY --from=stage-raven /raven/Libraries/ /sysroot/img/Libraries/
 
-# Scripts e defaults do Lírio (no final para rebuilds em segundos)
+# Scripts, splash nativo e defaults do Lírio (no final para rebuilds em segundos)
+COPY --from=stage-lirio-splash /out/lirio-splash /sysroot/img/Binaries/lirio-splash
 COPY rootfs/bin/ /tmp/lirio-bin/
 COPY rootfs/defaults/ /sysroot/img/Defaults/Config/
-COPY rootfs/plymouth/ /sysroot/img/Resources/plymouth/themes/
 RUN --mount=type=cache,id=lirio-src,target=/cache \
     set -eu; \
     rt="/cache/appimage-type2-runtime-x86_64"; \
@@ -755,14 +784,26 @@ RUN --mount=type=cache,id=lirio-src,target=/cache \
     install -Dm755 "$rt" /sysroot/img/Resources/lirio/appimage-runtime-x86_64
 ARG LIRIO_VERSION
 RUN set -eu \
+    && rm -rf /sysroot/img/Binaries/plymouth /sysroot/img/Binaries/plymouthd \
+       /sysroot/img/Binaries/plymouth-set-default-theme \
+       /sysroot/img/Libraries/libply*.so* /sysroot/img/Libraries/plymouth \
+       /sysroot/img/Resources/plymouth \
+       /sysroot/img/Libraries/systemd/system/plymouth-*.service \
+       /sysroot/img/Libraries/systemd/system/*.wants/plymouth-*.service \
+       /sysroot/img/Libraries/systemd/system/systemd-ask-password-plymouth.* \
+       /sysroot/img/Libraries/systemd/system/*.wants/systemd-ask-password-plymouth.* \
+    && ln -sfn lirio-splash /sysroot/img/Binaries/plymouth \
     && install -m755 /tmp/lirio-bin/* /sysroot/img/Binaries/ \
     && rm -rf /tmp/lirio-bin \
-    && ls -1 /build/out/pkgs/*.tar.zst 2>/dev/null | xargs -r -n1 basename | sed 's/\.tar\.zst$//' | sort -u > /sysroot/img/Resources/lirio-packages.txt \
+    && ls -1 /build/out/pkgs/*.tar.zst 2>/dev/null | xargs -r -n1 basename | sed 's/\.tar\.zst$//' | grep -v '^plymouth-' | sort -u > /sysroot/img/Resources/lirio-packages.txt \
     && mkdir -p /sysroot/img/Defaults/Config/ssl/certs \
        /sysroot/img/Defaults/Config/systemd/system/multi-user.target.wants \
        /sysroot/img/Defaults/Config/systemd/system/graphical.target.wants \
        /sysroot/img/Defaults/Config/systemd/system/sockets.target.wants \
        /sysroot/img/Defaults/Config/systemd/system/sysinit.target.wants \
+       /sysroot/img/Defaults/Config/systemd/system/poweroff.target.wants \
+       /sysroot/img/Defaults/Config/systemd/system/reboot.target.wants \
+       /sysroot/img/Defaults/Config/systemd/system/halt.target.wants \
        /sysroot/img/Defaults/Config/systemd/system/systemd-suspend.service.requires \
        /sysroot/img/Defaults/Config/systemd/system/systemd-hibernate.service.requires \
        /sysroot/img/Defaults/Config/systemd/user/default.target.wants \
@@ -792,7 +833,14 @@ RUN set -eu \
     && ln -sfn ../docker.socket /sysroot/img/Defaults/Config/systemd/system/sockets.target.wants/docker.socket \
     && ln -sfn ../nftables.service /sysroot/img/Defaults/Config/systemd/system/sysinit.target.wants/nftables.service \
     && ln -sfn ../lirio-mem-tuning.service /sysroot/img/Defaults/Config/systemd/system/sysinit.target.wants/lirio-mem-tuning.service \
-    && ln -sfn ../lirio-plymouth-progress.service /sysroot/img/Defaults/Config/systemd/system/sysinit.target.wants/lirio-plymouth-progress.service \
+    && ln -sfn lirio-splash-start.service /sysroot/img/Defaults/Config/systemd/system/plymouth-start.service \
+    && ln -sfn lirio-splash-quit.service /sysroot/img/Defaults/Config/systemd/system/plymouth-quit.service \
+    && ln -sfn lirio-splash-quit.service /sysroot/img/Defaults/Config/systemd/system/plymouth-quit-wait.service \
+    && ln -sfn ../lirio-splash-start.service /sysroot/img/Defaults/Config/systemd/system/sysinit.target.wants/lirio-splash-start.service \
+    && ln -sfn ../lirio-splash-progress.service /sysroot/img/Defaults/Config/systemd/system/sysinit.target.wants/lirio-splash-progress.service \
+    && ln -sfn ../lirio-splash-poweroff.service /sysroot/img/Defaults/Config/systemd/system/poweroff.target.wants/lirio-splash-poweroff.service \
+    && ln -sfn ../lirio-splash-reboot.service /sysroot/img/Defaults/Config/systemd/system/reboot.target.wants/lirio-splash-reboot.service \
+    && ln -sfn ../lirio-splash-halt.service /sysroot/img/Defaults/Config/systemd/system/halt.target.wants/lirio-splash-halt.service \
     && ln -sfn /System/Libraries/systemd/system/nvidia-suspend.service /sysroot/img/Defaults/Config/systemd/system/systemd-suspend.service.requires/nvidia-suspend.service \
     && ln -sfn /System/Libraries/systemd/system/nvidia-resume.service /sysroot/img/Defaults/Config/systemd/system/systemd-suspend.service.requires/nvidia-resume.service \
     && ln -sfn /System/Libraries/systemd/system/nvidia-hibernate.service /sysroot/img/Defaults/Config/systemd/system/systemd-hibernate.service.requires/nvidia-hibernate.service \
@@ -811,11 +859,12 @@ ARG EROFS_ZSTD_LEVEL=1
 RUN WORKERS=$(mkfs.erofs --help 2>&1 | grep -q -- '--workers' && echo "--workers=$(nproc)" || true) \
     && mkfs.erofs $WORKERS -zzstd,${EROFS_ZSTD_LEVEL} -C 65536 /system.erofs /sysroot/img
 
-# --- STAGE 6A-2: Initramfs final (BusyBox + microcode Intel/AMD; Plymouth sobe com udev no systemd) ---
+# --- STAGE 6A-2: Initramfs final (BusyBox + lirio-splash estático + microcode Intel/AMD) ---
 FROM builder AS initramfs
 WORKDIR /initrd
 COPY --from=initramfs-ucode /ucode.cpio /ucode.cpio
 COPY --from=busybox /out ./
+COPY --from=stage-lirio-splash /out/lirio-splash ./bin/lirio-splash
 COPY initramfs/init ./init
 RUN set -eu; \
     chmod +x ./init; \

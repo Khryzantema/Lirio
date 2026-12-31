@@ -1,0 +1,15 @@
+[Unit]
+Description=Lírio Linux Boot Splash
+DefaultDependencies=no
+ConditionKernelCommandLine=splash
+ConditionKernelCommandLine=!nosplash
+ConditionKernelCommandLine=!lirio.splash=0
+ConditionKernelCommandLine=!plymouth.enable=0
+ConditionVirtualization=!container
+After=systemd-udevd.service
+Before=sysinit.target cutefish-dm.service
+
+[Service]
+Type=oneshot
+ExecStart=/System/Binaries/lirio-splash --daemon --mode=boot
+TimeoutSec=10

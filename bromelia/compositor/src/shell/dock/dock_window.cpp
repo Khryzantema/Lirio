@@ -628,20 +628,41 @@ DockMagnification DockWindow::magnification(double slotsStart, double slotsEnd) 
     return DockMagnification(focus, m_magnifier.amount(), slotPeak, icon + gap);
 }
 
+bool DockWindow::reconcileMagnifier()
+{
+    bool changed = false;
+    const bool previewOpen = m_windowPreview && m_windowPreview->isShown();
+    const bool menuOpen = m_menuOpen && m_menu && m_menu->isOpen();
+    if (m_magnifier.isHeld() && !menuOpen && !previewOpen) {
+        m_menuOpen = false;
+        m_magnifier.setHeld(false);
+        changed = true;
+    }
+    const input::DragController *drag = m_shell->seat()->drag();
+    const bool dragBusy = m_drag.has_value() || (drag && drag->busy());
+    if (m_magnifier.isSuppressed() && !dragBusy) {
+        m_magnifier.setSuppressed(false);
+        changed = true;
+    }
+    return changed;
+}
+
 void DockWindow::pointerMoved(const ui::PointerEvent &event)
 {
     if (event.device == ui::PointerDevice::TouchScreen) {
         pointerLeft();
         return;
     }
+    const bool released = reconcileMagnifier();
     const bool bottom = m_dock->settings().direction() == DockSettings::Bottom;
-    if (m_magnifier.track(bottom ? event.position.x : event.position.y))
+    if (m_magnifier.track(bottom ? event.position.x : event.position.y) || released)
         magnificationMoved();
 }
 
 void DockWindow::pointerLeft()
 {
-    if (m_magnifier.leave())
+    const bool released = reconcileMagnifier();
+    if (m_magnifier.leave() || released)
         magnificationMoved();
 }
 

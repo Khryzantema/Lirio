@@ -198,6 +198,9 @@ CONFIG_SND_SOC_SOF_INTEL_SOUNDWIRE=y
 CONFIG_SND_SOC_SOF_PROBE_WORK_QUEUE=y
 
 # --- Gráficos (DRM/KMS: SimpleDRM + VirtIO built-in; GPUs físicas como módulos para carregar firmware) ---
+CONFIG_CMA=y
+CONFIG_DMA_CMA=y
+CONFIG_CMA_SIZE_MBYTES=0
 CONFIG_SYSFB=y
 CONFIG_SYSFB_SIMPLEFB=y
 # CONFIG_FB_EFI is not set

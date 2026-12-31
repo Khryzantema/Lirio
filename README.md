@@ -27,7 +27,7 @@
 - **Clean Root Layout:** Legacy directories (`/usr`, `/etc`, `/var`, etc.) are hidden at the kernel level (`lirio-hide`) while keeping full Linux compatibility. User data lives in isolated Btrfs subvolumes (`/Users`, `/Apps`, `/AppData`, `/Config`).
 - **Bromélia Desktop:** Lightweight Wayland desktop forked from Cutefish Desktop, customized with a Wayland compositor, global menu bar, dock, built-in apps, and Lírio Settings (hardware info, keyboard shortcuts, and `sched_ext` scheduler controls).
 - **Apps Ready Out of the Box:** **Lírio AppStore** with Flathub (Flatpak) + drag-and-drop **AppImage** support, **Helium Browser**, **Docker + Distrobox**, and **Raven-Bromélia** (experimental Windows app runtime).
-- **Modern Hardware Support:** Linux 7.3 + BORE & `sched_ext` schedulers, Mesa Vulkan, NVIDIA Open (GTX 16xx / RTX 20xx+), PipeWire audio, Bluetooth, CUPS printing, and MTP.
+- **Modern Hardware Support:** Linux 7.3 + BORE & `sched_ext` schedulers, Mesa Vulkan, NVIDIA Open (GTX 16xx / RTX 20xx+, patched with [ogkm-experimental](https://github.com/kakra/ogkm-experimental) for improved VRAM/sysmem handling and Wayland frame pacing), PipeWire audio, Bluetooth, CUPS printing, and MTP.
 
 ---
 

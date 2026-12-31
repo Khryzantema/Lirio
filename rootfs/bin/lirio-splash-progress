@@ -1,27 +1,26 @@
 #!/usr/bin/env bash
-# Feeds real systemd boot job progress (Manager.NJobs) to Plymouth's
-# SetUpdateStatusFunction ("progress:<0..100>") so the Lirio splash bar
-# tracks actual services starting instead of a fixed timer.
+# Feeds real systemd boot job progress (Manager.NJobs) to lirio-splash
+# ("progress:<0..100>") so the splash progress bar tracks actual services
+# starting instead of a fixed timer.
 set -u
 
-PLYMOUTH="/System/Binaries/plymouth"
+SPLASH="/System/Binaries/lirio-splash"
 BUSCTL="/System/Binaries/busctl"
 
-[ -x "$PLYMOUTH" ] && [ -x "$BUSCTL" ] || exit 0
+[ -x "$SPLASH" ] && [ -x "$BUSCTL" ] || exit 0
 
 get_njobs() {
     local out
     out="$("$BUSCTL" --no-pager get-property org.freedesktop.systemd1 /org/freedesktop/systemd1 org.freedesktop.systemd1.Manager NJobs 2>/dev/null)" || return 1
-    # Output format: "u 42"
     printf '%s\n' "${out##* }"
 }
 
 peak=0
 last_pct=6
 
-# Poll up to ~30s (250 * 0.12s); exit immediately once Plymouth quits or NJobs hits 0.
+# Poll up to ~30s (250 * 0.12s); exit immediately once lirio-splash quits or NJobs hits 0.
 for ((i = 0; i < 250; i++)); do
-    "$PLYMOUTH" --ping >/dev/null 2>&1 || exit 0
+    "$SPLASH" --ping >/dev/null 2>&1 || exit 0
 
     cur="$(get_njobs)" || { sleep 0.12; continue; }
     [[ "$cur" =~ ^[0-9]+$ ]] || { sleep 0.12; continue; }
@@ -32,14 +31,14 @@ for ((i = 0; i < 250; i++)); do
 
     if ((peak > 0)); then
         if ((cur == 0)); then
-            "$PLYMOUTH" update --status="progress:100" >/dev/null 2>&1 || true
+            "$SPLASH" update --status="progress:100" >/dev/null 2>&1 || true
             exit 0
         fi
         pct=$(( 10 + (peak - cur) * 88 / peak ))
         if ((pct > 98)); then pct=98; fi
         if ((pct > last_pct)); then
             last_pct=$pct
-            "$PLYMOUTH" update --status="progress:${pct}" >/dev/null 2>&1 || true
+            "$SPLASH" update --status="progress:${pct}" >/dev/null 2>&1 || true
         fi
     fi
 

@@ -41,7 +41,7 @@ public:
 
     static constexpr int kBaseIconSize = 54;
     static constexpr int kDefaultIconSize = 59;
-    static constexpr int kDefaultMagnifiedIconSize = 80;
+    static constexpr int kDefaultMagnifiedIconSize = 92;
     static constexpr int kLargestMagnifiedIconSize = 128;
 
     explicit DockSettings(std::string path);

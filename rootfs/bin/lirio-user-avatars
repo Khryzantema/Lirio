@@ -35,21 +35,16 @@ while IFS=: read -r user _ uid gid _ home _; do
     user_cfg="/var/lib/AccountsService/users/$user"
     face_dst="$home/.face"
 
-    if [ -n "$home" ] && [ -d "$home" ]; then
+    if [ -n "$home" ] && [ -d "$home" ] && [ ! -L "$home" ]; then
         if [ ! -s "$icon_dst" ] && [ ! -s "$face_dst" ]; then
             chosen="$(pick_random_avatar)"
             [ -f "$chosen" ] || continue
-            su -s /bin/sh "$user" -c 'cp "$1" "$2" && chmod 644 "$2"' -- "$chosen" "$face_dst"
-            cp "$face_dst" "$icon_dst"
-            chmod 644 "$icon_dst"
-        elif [ ! -s "$icon_dst" ] && [ -s "$face_dst" ] && [ ! -L "$face_dst" ]; then
-            su -s /bin/sh "$user" -c '[ -f "$1" ] && [ ! -L "$1" ] && cat "$1"' -- "$face_dst" > "$icon_dst.tmp"
-            if [ -s "$icon_dst.tmp" ]; then
-                mv "$icon_dst.tmp" "$icon_dst"
-                chmod 644 "$icon_dst"
-            else
-                rm -f "$icon_dst.tmp"
+            if [ ! -L "$face_dst" ]; then
+                install -m 644 -o "$uid" -g "$gid" "$chosen" "$face_dst"
             fi
+            install -m 644 "$chosen" "$icon_dst"
+        elif [ ! -s "$icon_dst" ] && [ -s "$face_dst" ] && [ ! -L "$face_dst" ]; then
+            install -m 644 "$face_dst" "$icon_dst"
         fi
     fi
 
