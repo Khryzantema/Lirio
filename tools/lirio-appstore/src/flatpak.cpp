@@ -341,9 +341,12 @@ struct ProgressParser
 
 // Runs flatpak inside a pseudo-terminal (PTY) so flatpak enables its real-time
 // percentage progress output instead of suppressing it on a pipe.
+// When `elevate` is true (--system mutations), runs via `pkexec /System/Binaries/flatpak`
+// so the graphical Polkit agent prompts for administrator authentication up front
+// instead of failing at the end of a download with flatpak-system-helper Deploy denied.
 void runWithPty(cutefish::base::EventLoop& loop, const std::vector<std::string>& arguments,
                 std::function<void(int)> done, ProgressFn progress,
-                std::shared_ptr<CancelState> cancelState)
+                std::shared_ptr<CancelState> cancelState, bool elevate = false)
 {
     if (cancelState && cancelState->cancelled) {
         if (done)
@@ -395,12 +398,15 @@ void runWithPty(cutefish::base::EventLoop& loop, const std::vector<std::string>&
         setenv("TERM", "xterm", 1);
         setenv("COLUMNS", "120", 1);
         std::vector<char*> argv;
-        argv.reserve(arguments.size() + 2);
-        argv.push_back(const_cast<char*>("flatpak"));
+        argv.reserve(arguments.size() + 3);
+        const char* program = elevate ? "pkexec" : "flatpak";
+        argv.push_back(const_cast<char*>(program));
+        if (elevate)
+            argv.push_back(const_cast<char*>("/System/Binaries/flatpak"));
         for (const std::string& arg : arguments)
             argv.push_back(const_cast<char*>(arg.c_str()));
         argv.push_back(nullptr);
-        execvp("flatpak", argv.data());
+        execvp(program, argv.data());
         _exit(127);
     }
 
@@ -490,7 +496,8 @@ void runWithPty(cutefish::base::EventLoop& loop, const std::vector<std::string>&
 void run(cutefish::base::EventLoop& loop, const std::vector<std::string>& arguments,
          std::function<void(int, const std::string&)> done,
          ProgressFn progress = {},
-         std::shared_ptr<CancelState> cancelState = nullptr)
+         std::shared_ptr<CancelState> cancelState = nullptr,
+         bool elevate = false)
 {
     if (cancelState && cancelState->cancelled) {
         if (done)
@@ -524,7 +531,13 @@ void run(cutefish::base::EventLoop& loop, const std::vector<std::string>& argume
         loop.post([process] { delete process; });
     };
 
-    if (!process->start("flatpak", arguments)) {
+    std::vector<std::string> execArgs;
+    if (elevate) {
+        execArgs.reserve(arguments.size() + 1);
+        execArgs.push_back("/System/Binaries/flatpak");
+        execArgs.insert(execArgs.end(), arguments.begin(), arguments.end());
+    }
+    if (!process->start(elevate ? "pkexec" : "flatpak", elevate ? execArgs : arguments)) {
         if (cancelState && cancelState->process == process)
             cancelState->process = nullptr;
         delete process;
@@ -600,10 +613,11 @@ CancelFn install(const std::string& appId, ProgressFn progress,
     if (progress)
         progress(0, tr("Preparing installation…"));
     if (system) {
-        // System Flathub remote is pre-configured; `install --system` triggers Polkit auth.
+        // System Flathub remote is pre-configured; elevate via pkexec so Polkit
+        // prompts via cutefish-polkit-agent before downloading.
         runWithPty(loop,
                    {"install", "--system", "--assumeyes", "--", "flathub", appId},
-                   done, progress, cancelState);
+                   done, progress, cancelState, /*elevate=*/true);
         return makeCancelHandle(cancelState);
     }
     // The image configures Flathub for the system installation only, and
@@ -651,7 +665,7 @@ CancelFn installLocal(const std::string& filePath, ProgressFn progress,
                 if (done)
                     done(code);
             },
-            {}, cancelState);
+            {}, cancelState, /*elevate=*/system);
         return makeCancelHandle(cancelState);
     }
 
@@ -659,7 +673,7 @@ CancelFn installLocal(const std::string& filePath, ProgressFn progress,
         progress(0, tr("Preparing Flatpak installation…"));
     if (system) {
         runWithPty(loop, {"install", "--system", "--assumeyes", "--", filePath},
-                   done, progress, cancelState);
+                   done, progress, cancelState, /*elevate=*/true);
         return makeCancelHandle(cancelState);
     }
     run(loop,
@@ -692,7 +706,7 @@ CancelFn update(const std::string& appId, bool system, ProgressFn progress,
     std::vector<std::string> arguments{"update", system ? "--system" : "--user",
                                        "--assumeyes", "--", appId};
 
-    runWithPty(loop, arguments, done, progress, cancelState);
+    runWithPty(loop, arguments, done, progress, cancelState, /*elevate=*/system);
     return makeCancelHandle(cancelState);
 }
 
@@ -714,7 +728,7 @@ CancelFn uninstall(const std::string& appId, ProgressFn progress,
     std::vector<std::string> arguments{"uninstall", isSystem ? "--system" : "--user",
                                        "--assumeyes", "--", appId};
 
-    runWithPty(loop, arguments, done, progress, cancelState);
+    runWithPty(loop, arguments, done, progress, cancelState, /*elevate=*/isSystem);
     return makeCancelHandle(cancelState);
 }
 

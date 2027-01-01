@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>Lírio Linux</vendor>
+  <vendor_url>https://github.com/Khryzantema/Lirio</vendor_url>
+
+  <action id="org.lirio.flatpak.system">
+    <description>Manage system-wide Flatpak applications</description>
+    <description xml:lang="pt_BR">Gerenciar aplicativos Flatpak para todo o sistema</description>
+    <message>Authentication is required to install, update, or remove system-wide applications</message>
+    <message xml:lang="pt_BR">É necessário autenticar-se para instalar, atualizar ou remover aplicativos para todo o sistema</message>
+    <icon_name>system-software-install</icon_name>
+    <defaults>
+      <allow_any>auth_admin_keep</allow_any>
+      <allow_inactive>auth_admin_keep</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/System/Binaries/flatpak</annotate>
+  </action>
+</policyconfig>
