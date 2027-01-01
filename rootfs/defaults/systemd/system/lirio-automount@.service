@@ -1,0 +1,10 @@
+[Unit]
+Description=Auto-mount removable device /dev/%I
+BindsTo=dev-%i.device
+After=dev-%i.device local-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/System/bin/lirio-automount /dev/%I
+ExecStop=/System/bin/lirio-automount --unmount /dev/%I

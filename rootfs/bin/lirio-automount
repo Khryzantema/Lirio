@@ -1,18 +1,62 @@
 #!/bin/sh
-# Monta automaticamente partições normais de dados no boot, ignorando EFI, boot, recovery, swap e partições do sistema Lírio.
+# Monta automaticamente partições normais de dados no boot e em hotplug USB/SD,
+# ignorando EFI, boot, recovery, swap e partições do sistema Lírio.
 set -u
 
 MOUNT_BASE="/run/media"
+LOCK_FILE="/run/lirio-automount.lock"
 mkdir -p "$MOUNT_BASE"
 chmod 0755 "$MOUNT_BASE"
 
-# UID/GID padrão do usuário desktop (guest) para sistemas FAT/exFAT/NTFS
+# Serializa execuções simultâneas (boot + hotplug udev)
+exec 9>"$LOCK_FILE"
+flock 9
+
+# Modo limpeza (chamado pelo ExecStop de lirio-automount@.service ao remover o dispositivo)
+if [ "${1:-}" = "--unmount" ]; then
+    dev="${2:-}"
+    [ -n "$dev" ] || exit 0
+    case "$dev" in
+        /dev/*) ;;
+        *) dev="/dev/$dev" ;;
+    esac
+    # Encontra pontos de montagem sob /run/media para este device em /proc/mounts
+    while IFS=' ' read -r src mnt _rest; do
+        [ "$src" = "$dev" ] || continue
+        mnt_decoded=$(printf '%b' "$mnt")
+        case "$mnt_decoded" in
+            "$MOUNT_BASE"/*)
+                umount -l "$mnt_decoded" 2>/dev/null || true
+                rmdir "$mnt_decoded" 2>/dev/null || true
+                ;;
+        esac
+    done < /proc/mounts
+    exit 0
+fi
+
+# Descobre UID/GID do usuário desktop principal (fallback 1000:100)
 DEF_UID=1000
 DEF_GID=100
+if [ -r /etc/passwd ]; then
+    user_ids=$(awk -F: '$3 >= 1000 && $3 < 65000 && $1 != "nobody" { print $3, $4; exit }' /etc/passwd)
+    if [ -n "$user_ids" ]; then
+        DEF_UID="${user_ids%% *}"
+        DEF_GID="${user_ids#* }"
+    fi
+fi
 
-lsblk -P -o NAME,TYPE,FSTYPE,LABEL,PARTLABEL,PARTTYPE,MOUNTPOINT | \
-while IFS= read -r line; do
-    dev=""; type=""; fstype=""; label=""; partlabel=""; parttype=""; mnt=""
+TARGET_DEV=""
+if [ -n "${1:-}" ]; then
+    case "$1" in
+        /dev/*) TARGET_DEV="$1" ;;
+        *) TARGET_DEV="/dev/$1" ;;
+    esac
+    [ -b "$TARGET_DEV" ] || exit 0
+fi
+
+mount_line() {
+    line="$1"
+    dev=""; type=""; rm_flag=""; fstype=""; label=""; partlabel=""; parttype=""; mnt=""
     # Extract KEY="VALUE" fields safely without word-splitting or eval
     rest="$line"
     while [ -n "$rest" ]; do
@@ -26,6 +70,7 @@ while IFS= read -r line; do
         case "$key" in
             NAME)       dev="/dev/${val#/dev/}" ;;
             TYPE)       type="$val" ;;
+            RM)         rm_flag="$val" ;;
             FSTYPE)     fstype="$val" ;;
             LABEL)      label="$val" ;;
             PARTLABEL)  partlabel="$val" ;;
@@ -33,10 +78,13 @@ while IFS= read -r line; do
             MOUNTPOINT) mnt="$val" ;;
         esac
     done
-    [ -n "$dev" ] || continue
-    [ "$type" = "part" ] || continue
-    [ -z "$mnt" ] || continue
-    [ -n "$fstype" ] || continue
+    [ -n "$dev" ] || return 0
+    # Aceita partições normais ou discos removíveis sem tabela de partição (superfloppy)
+    if [ "$type" != "part" ]; then
+        [ "$type" = "disk" ] && [ "$rm_flag" = "1" ] || return 0
+    fi
+    [ -z "$mnt" ] || return 0
+    [ -n "$fstype" ] || return 0
 
     # Ignora tipos de partição GPT de sistema/EFI/boot/recovery/swap
     pt_lower=$(printf '%s' "$parttype" | tr '[:upper:]' '[:lower:]')
@@ -47,22 +95,20 @@ while IFS= read -r line; do
         de94bba4-06d1-4d40-a16a-bfd50179d6ac|\
         0657fd6d-a4ab-43c4-84e5-0933c84b4f4f|\
         bc13c2ff-59e6-4262-a352-b275fd6f7172)
-            continue
+            return 0
             ;;
     esac
 
     # Ignora labels/partlabels de EFI, boot, recovery, Ventoy EFI e slots do Lírio
     lbl_upper=$(printf '%s' "${label:-}" | tr '[:lower:]' '[:upper:]')
     plbl_upper=$(printf '%s' "${partlabel:-}" | tr '[:lower:]' '[:upper:]')
-    skip=0
     for tag in "$lbl_upper" "$plbl_upper"; do
         case "$tag" in
             EFI|ESP|BOOT|VTOYEFI|LIRIO_EFI|LIRIO_LIVE|SYSTEM_A|SYSTEM_B|SYSTEM_C|PERSIST|RECOVERY|WINRE|SYSTEM*RESERVED*)
-                skip=1
+                return 0
                 ;;
         esac
     done
-    [ "$skip" -eq 1 ] && continue
 
     # Só monta sistemas de arquivos normais de dados
     opts=""
@@ -79,7 +125,7 @@ while IFS= read -r line; do
             opts="uid=${DEF_UID},gid=${DEF_GID},umask=0022,nosuid,nodev"
             ;;
         *)
-            continue
+            return 0
             ;;
     esac
 
@@ -105,5 +151,17 @@ while IFS= read -r line; do
     else
         rmdir "$target" 2>/dev/null || true
     fi
-done
+}
+
+if [ -n "$TARGET_DEV" ]; then
+    lsblk -d -P -o NAME,TYPE,RM,FSTYPE,LABEL,PARTLABEL,PARTTYPE,MOUNTPOINT "$TARGET_DEV" | \
+    while IFS= read -r line; do
+        mount_line "$line"
+    done
+else
+    lsblk -P -o NAME,TYPE,RM,FSTYPE,LABEL,PARTLABEL,PARTTYPE,MOUNTPOINT | \
+    while IFS= read -r line; do
+        mount_line "$line"
+    done
+fi
 exit 0

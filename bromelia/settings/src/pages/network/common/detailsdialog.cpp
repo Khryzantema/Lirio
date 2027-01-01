@@ -96,8 +96,18 @@ public:
 
         Card* dns = addChild<Card>(Card::Style::List);
         m_automaticDns = dns->addChild<SwitchRow>(tr("Automatic DNS"));
-        m_automaticDns->onToggled = [this](bool) { update(); };
+        m_automaticDns->onToggled = [this](bool) {
+            m_automaticDnsTouched = true;
+            update();
+        };
         m_dns = addField(dns, tr("DNS Servers"), {})->field();
+        m_dns->onTextChanged = [this] {
+            if (!m_automaticDnsTouched) {
+                const bool hasDns = !cutefish::base::strings::trimmed(m_dns->text()).empty();
+                m_automaticDns->setChecked(!hasDns);
+            }
+            update();
+        };
 
         m_message = addChild<Footnote>();
 
@@ -173,8 +183,12 @@ private:
         m_ipv6.address->field()->setText(m_form.ipv6Address);
         m_ipv6.mask->field()->setText(m_form.ipv6Prefix);
         m_ipv6.gateway->field()->setText(m_form.ipv6Gateway);
-        m_automaticDns->setChecked(m_form.automaticDns);
+        m_automaticDnsTouched = true;
         m_dns->setText(m_form.dns);
+        m_automaticDns->setChecked(m_form.automaticDns);
+        // Preserve explicit "Automatic DNS + custom servers" if already saved;
+        // otherwise flip Automatic DNS off as soon as the user types custom servers.
+        m_automaticDnsTouched = m_form.automaticDns && !cutefish::base::strings::trimmed(m_form.dns).empty();
         update();
     }
 
@@ -255,6 +269,7 @@ private:
     FamilyFields m_ipv4;
     FamilyFields m_ipv6;
     SwitchRow* m_automaticDns = nullptr;
+    bool m_automaticDnsTouched = false;
     TextField* m_dns = nullptr;
     Footnote* m_message = nullptr;
     DialogButton* m_cancelButton = nullptr;

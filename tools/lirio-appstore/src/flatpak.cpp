@@ -356,14 +356,42 @@ void runWithPty(cutefish::base::EventLoop& loop, const std::vector<std::string>&
     ws.ws_row = 30;
 
     int masterFd = -1;
-    const pid_t pid = forkpty(&masterFd, nullptr, nullptr, &ws);
+    int slaveFd = -1;
+    if (openpty(&masterFd, &slaveFd, nullptr, nullptr, &ws) < 0) {
+        if (done)
+            done(-1);
+        return;
+    }
+
+    const pid_t pid = fork();
     if (pid < 0) {
+        close(masterFd);
+        close(slaveFd);
         if (done)
             done(-1);
         return;
     }
 
     if (pid == 0) {
+        close(masterFd);
+        // Detach from any controlling terminal and bind stdin to /dev/null so
+        // flatpak sees isatty(STDIN_FILENO) == 0 and does NOT register its CLI
+        // text Polkit agent (FlatpakPolkitAgentTextListener). That allows the
+        // desktop graphical Polkit agent (cutefish-polkit-agent) to prompt for
+        // administrator authentication on --system operations, while stdout and
+        // stderr stay on the PTY so flatpak still emits real-time progress %.
+        setsid();
+        const int devnull = open("/dev/null", O_RDONLY);
+        if (devnull >= 0) {
+            dup2(devnull, STDIN_FILENO);
+            if (devnull > STDERR_FILENO)
+                close(devnull);
+        }
+        dup2(slaveFd, STDOUT_FILENO);
+        dup2(slaveFd, STDERR_FILENO);
+        if (slaveFd > STDERR_FILENO)
+            close(slaveFd);
+
         setenv("TERM", "xterm", 1);
         setenv("COLUMNS", "120", 1);
         std::vector<char*> argv;
@@ -375,6 +403,8 @@ void runWithPty(cutefish::base::EventLoop& loop, const std::vector<std::string>&
         execvp("flatpak", argv.data());
         _exit(127);
     }
+
+    close(slaveFd);
 
     const int flags = fcntl(masterFd, F_GETFL, 0);
     if (flags >= 0)
